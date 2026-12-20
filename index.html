@@ -1,0 +1,912 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gesture Tree</title>
+<meta name="description" content="Turn a sparkling Christmas tree, scatter its lights into stars and open six gifts. Play with touch, a mouse or optional hand gestures.">
+<link rel="canonical" href="https://agentclassroom.dev/art/gesture-tree">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:site_name" content="Agent Classroom"><meta property="og:type" content="website">
+<meta property="og:title" content="Gesture Tree"><meta property="og:description" content="Turn a sparkling Christmas tree, scatter its lights into stars and open six gifts. Play with touch, a mouse or optional hand gestures."><meta property="og:url" content="https://agentclassroom.dev/art/gesture-tree">
+<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="https://agentclassroom.dev/static/art/art-starlight-og.jpg?v=0ad94c3c"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A sparkling Christmas tree with gifts under the northern lights"><meta name="twitter:image" content="https://agentclassroom.dev/static/art/art-starlight-og.jpg?v=0ad94c3c"><meta name="twitter:title" content="Gesture Tree"><meta name="twitter:description" content="Turn a sparkling Christmas tree, scatter its lights into stars and open six gifts. Play with touch, a mouse or optional hand gestures.">
+<link rel="alternate" type="application/atom+xml" title="Agent Classroom blog" href="https://agentclassroom.dev/blog/feed.xml">
+<link rel="icon" href="./site/art/kai.ico" sizes="32x32"><link rel="icon" type="image/svg+xml" href="./site/art/kai-paper.svg"><link rel="apple-touch-icon" href="./site/art/kai-180.png"><style>
+/* Cream paper, the course's look (web/skins.css), on plain cream (no dot grid, the owner 2026-12-10): ink outlines, hard ink shadows, a rounded
+   title font, stickers for labels. Every block is the same card: white, an ink outline, a shadow. */
+:root { --ink: #1f1f27; --muted: #55525e; --line: #ddd3bf; --bg: #faf6ee; --card: #fff; --brand: #0d7c6d;
+  --brand-soft: #e2f4fb; --code: #f3eee2; --sun: #ffd95e; --rose: #ffc4c4; --mint: #a6efc1;
+  --pw: 2.5px; --pw2: 2px; --sd: 4px 4px 0 var(--ink); --sd2: 3px 3px 0 var(--ink);
+  --round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--brand); }
+img { max-width: 100%; }
+.bl-bar { position: sticky; top: 0; z-index: 5; background: #fffdf8; border-bottom: var(--pw) solid var(--ink);
+  padding-top: env(safe-area-inset-top, 0px); }
+.bl-top { display: flex; align-items: center; gap: 18px; max-width: 1080px; margin: 0 auto; padding: 0 20px; min-height: 58px; }
+.bl-brand { display: inline-flex; align-items: center; gap: 7px; font-family: var(--round); font-weight: 700; color: var(--ink);
+  text-decoration: none; margin-right: auto; white-space: nowrap; }
+.bl-brand img { width: 28px; height: 28px; flex: none; display: block; }
+.bl-top nav { display: flex; gap: 18px; font-size: 15px; }
+.bl-top nav a { color: var(--muted); text-decoration: none; } .bl-top nav a:hover, .bl-top nav a[aria-current] { color: var(--ink); }
+.bl-top nav .bl-gh { display: inline-flex; align-items: center; } .bl-top nav .bl-gh .vz-gitmark { width: 20px; height: 20px; }  /* the GitHub mark after About me, as the home bar (BLOG_SOP F7) */
+/* Tools opens a box of the tools where a pointer can hover; a phone's tap opens /tools, which lists them */
+.bl-dd { position: relative; } .bl-dd-menu { display: none; }
+@media (hover: hover) {
+  .bl-dd > a::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 1px 3px 7px; border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .bl-dd-menu { flex-direction: column; position: absolute; left: -14px; top: calc(100% + 14px); min-width: 230px; padding: 6px;
+    background: #fffdf8; border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 4px 5px 0 var(--ink); }  /* shut, it takes no room */
+  .bl-dd-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }  /* the pointer's bridge from Tools */
+  .bl-dd:hover .bl-dd-menu, .bl-dd:focus-within .bl-dd-menu { display: flex; }
+  .bl-top nav .bl-dd-menu a { display: grid; grid-template-columns: 36px auto; column-gap: 12px; align-content: center; min-height: 40px;
+    padding: 5px 10px; border-radius: 8px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .bl-dd-t { grid-row: span 2; align-self: center; width: 36px; height: 36px; border-radius: 9px; border: 1.5px solid var(--ink);
+    background: #f6efdc; }  /* the tool's card print, cut square; its name and line sit beside it */
+  .bl-dd-menu b { font-weight: inherit; line-height: 1.25; }
+  .bl-dd-menu a small { font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--muted); }
+  .bl-top nav .bl-dd-menu a:hover, .bl-top nav .bl-dd-menu a:focus-visible { background: #f6efdc; }
+}
+.bl-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--brand);
+  border: var(--pw) solid var(--ink); box-shadow: var(--sd2); color: #fff; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.bl-btn:hover { background: #0c625b; }
+.bl-wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+.bl-crumb { font-size: 14px; color: var(--muted); margin: 0 0 18px; }
+.bl-crumb a { color: var(--muted); }
+.bl-post { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 48px; align-items: start; }
+.bl-post article { min-width: 0; max-width: 720px; }
+h1 { font-size: clamp(30px, 4.4vw, 42px); line-height: 1.15; margin: 0 0 12px; }
+/* the course's title font on every heading and card title */
+:is(h1, article h2, .vz-title, .bl-list b, .bl-feature b, .bl-track, .bl-try h2, .vz-cards b, .vz-steps b, .bl-n) { font-family: var(--round); font-weight: 700; }
+/* one card for every block: white, an ink outline, a hard shadow */
+:where(.bl-tldr, .vz-cards > div, .bl-try, .bl-play, .bl-course, .bl-next a, .bl-feature, .bl-grid li, .bl-list:not(.bl-grid) > li > a, .vz-fig, details.vz-toc, .vz-aside) {
+  background: var(--card); border: var(--pw) solid var(--ink); border-radius: 14px; box-shadow: var(--sd); }
+/* the label on a card is a sticker, the course's lesson badge, not a caps eyebrow */
+:is(.bl-tldr > b, .bl-course > small, .bl-play > small, .bl-feature small, .vz-aside > b) { display: inline-block; width: fit-content; text-transform: none;
+  letter-spacing: 0; font-family: var(--round); font-weight: 700; font-size: 13.5px; line-height: 1.5; color: var(--ink); background: var(--sun);
+  border: var(--pw2) solid var(--ink); border-radius: 999px; padding: 1px 11px; margin: 0 0 8px; }
+.bl-by { color: var(--muted); font-size: 14.5px; margin: 0 0 8px; max-width: 68ch; }
+.bl-by a { color: var(--ink); }
+article .bl-by { margin-bottom: 24px; }  /* a post's byline sits right over the short answer */
+.bl-tldr { background: var(--brand-soft); padding: 14px 18px; margin: 0 0 28px; }
+/* a sub line under the title, in place of the In short card (dek:, BLOG_SOP A4) */
+.bl-dek { margin: -4px 0 14px; max-width: 690px; font-size: 1.2rem; line-height: 1.5; color: #485855; }
+/* a small label over a body heading (kickers:, BLOG_SOP R15) */
+article h2[data-kick]::before { content: attr(data-kick); display: block; margin-bottom: 6px; color: var(--brand);
+  font: 800 11px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .13em; text-transform: uppercase; }
+.bl-tldr p { margin: 0; }
+article h2 { font-size: 26px; line-height: 1.25; margin: 40px 0 10px; }
+article h3 { font-size: 20px; margin: 28px 0 6px; }
+article p, article li { max-width: 68ch; }
+article blockquote { margin: 20px 0; padding: 4px 18px; border-left: 3px solid var(--line); color: #334155; }
+article code { background: var(--code); border-radius: 4px; padding: 1px 4px; font-size: .9em; }
+article code.bl-tight { padding-right: 1px; margin-right: 1px; }  /* the stop after it sits close */
+article pre { background: #1f1f27; color: #f3eee2; border-radius: 12px; box-shadow: var(--sd2); padding: 14px 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
+article pre code { background: none; padding: 0; color: inherit; }
+/* A table is a white card with a line between rows and none between columns (the owner, 2026-12-10, BLOG_SOP R5) */
+.bl-table { overflow-x: auto; margin: 18px 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+article table { border-collapse: separate; border-spacing: 0; font-size: 15px; line-height: 1.45; min-width: 100%; }
+article th, article td { border-top: 1px solid var(--line); padding: 12px 14px; text-align: left; vertical-align: top; }
+article thead th { border-top: 0; padding-bottom: 10px; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+article tbody td:first-child { font-weight: 650; }
+.bl-stack tbody td:first-child { width: 27%; }
+article td code { overflow-wrap: anywhere; }
+.bl-pill, .bl-stack td[data-k]::before { font-family: var(--round); font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink);
+  border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 9px; white-space: nowrap; }
+.bl-pill.k-ask, .bl-stack td.k-ask::before { background: var(--sun); }
+.bl-pill.k-hold, .bl-stack td.k-hold::before { background: var(--mint); }
+.bl-pill.k-prove, .bl-stack td.k-prove::before { background: var(--brand-soft); }
+/* Share (BLOG_SOP F13): a pill at the end of the byline, and a row after the Try it card. web/share.js opens the phone's
+   share sheet on a touch screen, else the menu; the row's links are plain links to each site's own share page */
+.bl-sh { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; margin-left: 4px; vertical-align: middle;
+  border: 2px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 650; line-height: 1;
+  box-shadow: 2px 2px 0 var(--ink); cursor: pointer; white-space: nowrap; }
+.bl-sh:hover { background: #eef7f4; } .bl-sh[aria-expanded=true] { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.bl-sh svg, .bl-share svg { width: 15px; height: 15px; flex: none; }
+/* On a touch screen the pill keeps its 30 points but takes a 44-point tap: it sits by the author's link (UAT row 696) */
+@media (pointer: coarse) { .bl-sh { position: relative; } .bl-sh::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); } }
+/* The mobile UAT (UAT row 751). A touch screen zooms the page in on a tap in a box under 16px and stays zoomed, as style.css says;
+   the trail's links (19 points tall) and the GitHub mark (20 wide) get a 44-point tap area without moving. */
+@media (pointer: coarse) { input, textarea, select { font-size: 16px !important; }
+  .bl-crumb a, .bl-top nav a { position: relative; } .bl-crumb a::after, .bl-top nav a::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+  .bl-top nav .bl-gh { padding-inline: 12px; margin-inline: -12px; } }
+/* A free tool's title and its Share pill (seo.tool_share): the pill beside the title, under it when there's no room */
+.tl-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
+.tl-title .bl-sh { margin-left: 0; flex: none; }
+/* a phone puts the pill under the title: room under it, so its shadow clears the lede */
+@media (max-width: 640px) { .tl-title { row-gap: 8px; margin-bottom: 10px; } }
+.bl-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 30px 0;
+  padding: 16px 0; border-block: 2px solid var(--line); }
+.bl-share > p { margin: 0; font-size: 16px; } .bl-share > p b { font-weight: 750; }
+.bl-sh-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bl-sh-row > *, .bl-sh-sys { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 2px solid var(--ink);
+  border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2;
+  box-shadow: 2px 2px 0 var(--ink); cursor: pointer; box-sizing: border-box; }
+.bl-sh-row > *:hover, .bl-sh-sys:hover { background: #eef7f4; }
+.bl-sh-row .sh-in { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff;
+  font: 800 12px/1 system-ui, sans-serif; }
+.bl-sh-row .sh-gl { width: 18px; text-align: center; font-size: 16px; font-weight: 700; }
+.bl-sh-sys { flex: 1 1 100%; justify-content: center; min-height: 44px; font-size: 15px; }
+.bl-share.sys .bl-sh-row, .bl-share:not(.sys) .bl-sh-sys { display: none; }  /* its display would show a hidden one */
+.bl-try { padding: 18px 20px; margin: 36px 0; box-shadow: 4px 4px 0 #bfeee5, 4px 4px 0 var(--pw) var(--ink); }
+.bl-try h2 { margin: 0 0 6px; font-size: 21px; }
+.bl-try p { margin: 0 0 14px; }
+/* the button names its lesson (T6): on a phone a long one wraps to two lines, never past the screen's edge, and its
+   corners stay round where a pill's ends would bulge (one line still reads as a pill) */
+.bl-try .bl-btn { white-space: normal; max-width: 100%; padding-block: 8px; line-height: 1.3; border-radius: 22px; }
+/* a Try it in the post ([play: name]): the course's Try it card, with a mint sticker. Its buttons wait for the script */
+.bl-play { padding: 16px 18px 14px; margin: 28px 0; box-shadow: 4px 4px 0 #bfeee5, 4px 4px 0 var(--pw) var(--ink); }
+.bl-play > small { background: var(--mint); }
+.bl-play p { margin: 0; }
+.bl-play [hidden] { display: none !important; }
+.bl-play .pl-do { font-weight: 650; margin: 0 0 12px; }
+.bl-play .pl-pre { position: relative; border: var(--pw2) solid var(--ink); border-radius: 10px; overflow: hidden; background: #fff; max-height: 300px; }
+.bl-play .pl-pre::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, #fff); }
+.bl-play .pl-pre img { display: block; width: 100%; height: auto; opacity: .45; filter: saturate(.5); }
+.bl-play .pl-pre .bl-btn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; }
+.bl-play button.bl-btn { font: inherit; font-weight: 700; cursor: pointer; }
+.bl-play button.bl-btn:disabled { cursor: progress; background: var(--muted); }
+.bl-play iframe { display: block; width: 100%; height: 300px; border: var(--pw2) solid var(--ink); border-radius: 10px; background: #fff; }
+.bl-play iframe.pl-loading { position: absolute; left: -10000px; top: 0; height: 900px; }
+.bl-play .pl-foot { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+.bl-play .pl-foot a { color: var(--brand); font-weight: 650; }
+.bl-play .pl-chips { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.bl-play .pl-chips button { font: inherit; font-size: 15px; line-height: 1.4; text-align: left; padding: 8px 12px; border-radius: 10px; background: #fff;
+  color: var(--ink); border: var(--pw2) solid var(--line); cursor: pointer; min-height: 44px; }
+.bl-play .pl-chips button:hover { border-color: var(--ink); }
+.bl-play .pl-chips button[aria-pressed="true"] { border-color: var(--ink); background: var(--brand-soft); }
+.bl-play .pl-chips b { margin-right: 4px; }
+/* before or after the fix: two halves of one line, on a phone too */
+.bl-play .pl-when { display: flex; gap: 8px; margin: 0 0 10px; }
+.bl-play .pl-when button { flex: 1 1 0; min-width: 0; font: inherit; font-size: 15px; font-weight: 650; min-height: 44px; padding: 0 12px;
+  border-radius: 999px; background: #fff; color: var(--ink); border: var(--pw2) solid var(--line); cursor: pointer; }
+.bl-play .pl-when button:hover { border-color: var(--ink); }
+.bl-play .pl-when button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.bl-play .pl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bl-play .pl-ghost { font: inherit; font-weight: 650; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--ink);
+  border: var(--pw2) solid var(--ink); cursor: pointer; }
+.bl-play .pl-chat { display: grid; gap: 8px; margin: 0 0 10px; }
+/* Penny's bubble is a div: a reply of several paragraphs (a poem) can't sit in a p */
+.bl-play .pl-chat > * { padding: 9px 13px; border-radius: 14px; max-width: 92%; font-size: 15px; line-height: 1.45; }
+.bl-play .pl-chat b { display: block; font-size: 13px; }
+.bl-play .pl-me { justify-self: end; background: var(--code); border-bottom-right-radius: 4px; }
+.bl-play .pl-pn { justify-self: start; background: var(--brand-soft); border-bottom-left-radius: 4px; }
+.bl-play .pl-pn p { margin: 0 0 6px; } .bl-play .pl-pn p:last-child { margin: 0; }
+.bl-play .pl-pn.pl-bad { background: #fde8e8; box-shadow: inset 3px 0 0 #b91c1c; }
+/* a saved reply went to Penny as it came and never ran: dashed, so the turns that ran stand out */
+.bl-play .pl-pn.pl-saved { background: #fff; outline: 1.5px dashed var(--line); outline-offset: -1.5px; color: var(--muted); }
+.bl-play .pl-pn small { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.bl-play .pl-out:empty { display: none; }
+.bl-play .pl-out .pl-row { margin: 0 0 4px; }
+.bl-play .pl-meta { font-size: 14px; color: var(--muted); }
+.bl-play .pl-meter { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 8px; padding: 0; }
+.bl-play .pl-meter li { font-size: 13.5px; padding: 2px 9px; border: 1.5px solid var(--line); border-radius: 999px; background: #fffdf6; }
+.bl-play .pl-receipt { margin: 12px 0 0; padding: 10px 13px; border: var(--pw2) dashed var(--ink); border-radius: 10px; background: #fffdf6; }
+.bl-play .pl-receipt div { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+.bl-play .pl-receipt small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+.bl-play .pl-runs { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; max-width: none; }
+.bl-play .pl-runs li { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; border: var(--pw2) solid var(--line); font-size: 13px;
+  font-weight: 700; color: var(--muted); background: #fff; max-width: none; }
+.bl-play .pl-runs li.ok { background: #d9f7e4; border-color: #15803d; color: #14532d; }
+.bl-play .pl-runs li.no { background: #fde8e8; border-color: #b91c1c; color: #7f1d1d; }
+.bl-play .pl-why { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+.bl-play .pl-tally { display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 650; font-size: 15px; }
+.bl-play .pl-key { font-size: 13.5px; color: var(--muted); margin: 2px 0 12px; }
+.bl-faq h3 { font-size: 18px; margin: 22px 0 4px; }
+.bl-faq p { margin: 0; }
+.bl-further ul { padding-left: 20px; } .bl-further li { margin: 10px 0; } .bl-further small { color: var(--muted, #5b6470); font-size: 15px; }
+.bl-src { color: var(--muted, #5b6470); font-size: 14px; }
+.bl-side { position: sticky; top: 82px; font-size: 14px; }
+.bl-side h2 { font-size: 11.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; font-weight: 800; }
+.bl-side a { text-decoration: none; } .bl-side a:hover { text-decoration: underline; }  /* a list of links: no wall of underlines */
+/* On this page as a rail: a thin line on the left, numbered sections, and a brand bar on the one you're reading */
+.bl-side .vz-toc { margin: 0; }
+.bl-side .vz-toc ol { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 1.5px solid var(--line); counter-reset: sec; }
+.bl-side .vz-toc li { position: relative; margin: 0; padding: 6px 0; line-height: 1.35; }
+.bl-side .vz-toc li:not(.vz-toc-x) { counter-increment: sec; }
+.bl-side .vz-toc li:not(.vz-toc-x) a::before { content: counter(sec, decimal-leading-zero) ". "; font-variant-numeric: tabular-nums; }
+.bl-side .vz-toc a { color: var(--muted); display: block; }
+.bl-side .vz-toc a[aria-current] { color: var(--brand); font-weight: 800; }
+.bl-side .vz-toc a[aria-current]::after { content: ""; position: absolute; left: -17.5px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--brand); }
+.bl-learn { border-top: 1.5px solid var(--line); margin-top: 16px; padding-top: 14px; }
+.bl-learn a { color: var(--brand); font-weight: 700; }
+.bl-next { display: flex; gap: 14px; flex-wrap: wrap; margin: 36px 0 0; }
+.bl-next a { flex: 1 1 240px; padding: 12px 16px; text-decoration: none; }
+.bl-next small { display: block; color: var(--muted); font-size: 13px; }
+.bl-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.bl-list a { display: block; padding: 16px 18px; text-decoration: none; color: var(--ink); }
+:is(.bl-list:not(.bl-grid) > li > a, .bl-grid li, .bl-next a, .bl-feature):hover { box-shadow: 6px 6px 0 var(--ink); }
+.bl-list b { display: block; font-size: 19px; line-height: 1.3; margin-bottom: 4px; }
+.bl-list span { color: var(--muted); font-size: 15px; }
+.bl-list small { display: block; color: var(--brand); font-weight: 650; font-size: 13px; margin-bottom: 4px; }
+.bl-list .bl-pillar a { background: var(--brand-soft); }
+.bl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+.bl-chips a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: var(--pw2) solid var(--ink);
+  background: var(--card); color: var(--ink); text-decoration: none; font-size: 15px; box-shadow: 2px 2px 0 var(--ink); }
+.bl-chips a:hover { background: var(--sun); }
+.bl-chips b { font-weight: 600; color: var(--muted); margin-left: 6px; } .bl-chips i { font-style: normal; font-weight: 700; margin-left: 6px; }
+.bl-feature { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 22px; align-items: center; background: var(--brand-soft);
+  padding: 20px 22px; margin: 0 0 14px; text-decoration: none; color: var(--ink); }
+.bl-feature b { display: block; font-size: 24px; line-height: 1.25; margin-bottom: 6px; }
+.bl-feature span { color: var(--muted); }
+.bl-feature img { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 10px; border: var(--pw2) solid var(--ink); background: #f6efdc; }
+.bl-feature:has(img) { grid-template-columns: minmax(0, 1fr) 330px; }
+.bl-track { font-size: 22px; margin: 34px 0 2px; scroll-margin-top: 76px; }
+.bl-track + p { color: var(--muted); margin: 0 0 14px; }
+.bl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 561px) and (max-width: 785px) {  /* the Christmas card maker (/art/christmas-card): its editor needs the bar's room */
+  body:has(#maker) .bl-top nav { display: none; }
+}
+.bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
+.bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
+.bl-tools .bl-open { margin: auto 0 0; padding-top: 16px; }  /* its open button at the card's foot */
+.bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
+.bl-tools .bl-open .bl-btn span { font-size: inherit; }
+.bl-tools .bl-open .bl-btn { display: inline-flex; gap: 6px; padding: 0 20px; }
+.bl-grid li { padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden; }
+/* the post's hero print across the top of its card, edge to edge, an ink line under it (BLOG_SOP P11) */
+.bl-grid .bl-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; aspect-ratio: 3 / 1; object-fit: cover;
+  margin: -16px -18px 14px; border-bottom: var(--pw2) solid var(--ink); background: #f6efdc; }
+/* a track card: the title and its read time, then the units where you try it */
+.bl-grid li > a { display: block; background: none; border: 0;
+  border-radius: 0; box-shadow: none; padding: 0; color: var(--ink); }
+.bl-grid li > a:hover { box-shadow: none; }
+.bl-grid li > a b:hover { text-decoration: underline; }
+.bl-grid li > a > span { color: var(--ink); font-size: inherit; }
+.bl-grid .bl-meta { color: var(--muted); font-weight: 400; font-size: 13.5px; margin: 6px 0 0; }
+/* the post's first key number and what it counts, the reason to open it */
+.bl-grid .bl-stat { display: block; margin: 10px 0 0; font-size: 14.5px; line-height: 1.4; color: var(--muted); font-weight: 400; }
+.bl-grid .bl-stat em { display: block; font-style: normal; font-family: var(--round); font-weight: 700; font-size: 24px; line-height: 1.1;
+  color: var(--brand); margin: 0 0 2px; font-variant-numeric: tabular-nums; }
+.bl-by i { font-style: normal; color: var(--brand); font-weight: 650; }
+.bl-grid b { font-size: 18px; margin: 0; }
+.bl-new, :is(.bl-list, .bl-ulist) .bl-new { display: inline-block; font-size: 12.5px; font-weight: 700; line-height: 1.45; padding: 0 8px; margin-right: 8px; border-radius: 999px;
+  background: var(--sun); color: var(--ink); border: 1.5px solid var(--ink); vertical-align: 2px; }  /* the newest posts (seo.new_posts) */
+/* Unit by unit: a numbered list in two columns, read down the first, then the second */
+.bl-ulist { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 32px; }
+.bl-ulist li { break-inside: avoid; border-top: 1.5px solid var(--line); }
+.bl-ulist a { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 4px; text-decoration: none; color: var(--ink); }
+.bl-ulist a:hover b { text-decoration: underline; }
+.bl-n { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--card); color: var(--ink);
+  border: var(--pw2) solid var(--ink); font-size: 15px; }
+.bl-ulist small { display: block; color: var(--muted); font-size: 13px; margin-bottom: 2px; }
+.bl-ulist small i { font-style: normal; color: var(--brand); font-weight: 650; }
+.bl-ulist b { display: block; font-size: 16.5px; line-height: 1.35; }
+.bl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bl-units { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 12px; }
+.bl-units a { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #dff6e7; color: var(--ink); border: 0;
+  text-decoration: none; font-weight: 600; }  /* soft tags: the card's ink border is the one outline */
+.bl-units a:hover { text-decoration: underline; }
+.bl-cite { font-size: .72em; line-height: 0; margin-left: 1px; } .bl-cite a { text-decoration: none; font-weight: 650; }
+.bl-ours { display: inline-block; font-size: 13px; font-weight: 650; line-height: 1.5; color: var(--ink); background: #fff3c4; border: 1.5px solid var(--ink); border-radius: 999px;
+  padding: 0 8px; margin-left: 2px; text-decoration: none; }
+.bl-course { padding: 14px 18px; margin: 22px 0; box-shadow: 4px 4px 0 #ffe7a3, 4px 4px 0 var(--pw) var(--ink); }
+.bl-course > small { background: var(--rose); }
+article .bl-course blockquote { margin: 0 0 8px; padding: 0; border: 0; color: var(--ink); font-size: 18px; font-weight: 650; line-height: 1.4; }
+.bl-refs ol { padding-left: 26px; } .bl-refs li { margin: 8px 0; scroll-margin-top: 76px; } .bl-refs .bl-src { display: block; }
+.bl-refs ul { padding-left: 20px; }
+.bl-refs li:target { background: #fff3c4; border-radius: 8px; padding: 4px 8px; margin-left: -8px; outline: 2px solid var(--ink); }
+.bl-back { display: inline-block; margin-left: 8px; font-size: 13px; font-weight: 650; }
+.bl-refs .bl-src a { white-space: nowrap; }
+@media (max-width: 560px) { .bl-refs .bl-src a:not(.bl-arch) { white-space: normal; overflow-wrap: anywhere; } }  /* a long run path is wider than a phone; archived copy stays whole */
+.bl-post article { position: relative; }  /* a card opens in place: its top and left are from here */
+/* the card is slim: a thin line, a soft shadow and a small point at the number it came from (the owner, 2026-12-10, R12) */
+.bl-card { position: absolute; z-index: 30; box-sizing: border-box; padding: 12px 14px 11px; background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(31, 31, 39, .13), 0 1px 3px rgba(31, 31, 39, .08); font-size: 14px; line-height: 1.45; text-indent: 0; text-align: left; white-space: normal; }
+.bl-card::before { content: ""; position: absolute; top: -6px; left: var(--caret, 18px); width: 10px; height: 10px; background: #fff;
+  border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+.bl-card p { margin: 0 0 6px; } .bl-card p:last-child { margin: 0; }
+.bl-card .bl-k { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; } .bl-card .bl-k b { color: var(--ink); }
+.bl-card .bl-t { font-weight: 600; line-height: 1.4; margin-bottom: 8px; }
+.bl-card .bl-src { display: inline; color: inherit; }
+.bl-card .bl-go { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; font-size: 13.5px; }
+.bl-card .bl-go a { font-weight: 600; }
+.bl-card .bl-go .bl-ref-jump { margin-left: auto; font-weight: 500; color: var(--muted); }
+a.bl-file { color: inherit; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
+a.bl-file::after { content: " ↗"; font-size: 12px; }
+.vz-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.vz-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 32px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 999px;
+  font: 650 13px/1 system-ui, sans-serif; color: var(--ink); background: #fff; text-decoration: none; cursor: pointer; }
+.vz-pill[hidden] { display: none; }
+.vz-pill[aria-pressed="true"] { background: #e6f4ef; } .vz-pill[aria-pressed="true"]::before { content: "✓"; }
+.vz-code .ln.on { background: rgba(52, 211, 153, .22); } .vz-code .ln.on::before { color: #b6f0d6; font-weight: 650; }
+.vz-parts { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.vz-parts li { margin: 0; }
+.vz-parts b { display: inline-block; min-width: 38px; font: 650 12px/1.6 ui-monospace, monospace; background: #e6f4ef; color: #0f5a4a; border-radius: 6px; text-align: center; margin-right: 6px; }
+.vz-bare .vz-parts { display: none; } .vz-bare .vz-code .ln.on { background: none; } .vz-bare .vz-code .ln.on::before { color: #8f8a9c; font-weight: 400; }
+.bl-arch { white-space: nowrap; }  /* "archived copy" never breaks across two lines */
+.bl-try .bl-units { padding-top: 0; margin-top: 12px; }
+.bl-foot { border-top: var(--pw) solid var(--ink); background: #fffdf8; color: var(--muted); font-size: 14px; text-align: center;
+  padding: 24px 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
+.bl-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 0 0 10px; font-size: 15px; }
+.bl-foot nav a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }
+.bl-foot nav a:hover { color: var(--brand); text-decoration: underline; }
+.bl-foot .bl-ghl { justify-content: center; min-width: 32px; } .bl-foot .vz-gitmark { width: 20px; height: 20px; }  /* the GitHub mark alone, named for screen readers (the owner, 2026-12-20) */
+.bl-foot p { margin: 0 auto; max-width: 720px; }
+/* Pictures in a post (FIG, figure_html): plain HTML and CSS, so the words stay text on a phone and to a crawler */
+.vz-fig { margin: 24px 0 28px; padding: 16px 18px 14px; }
+/* a fold is a quiet row: words the size of the text, a small chevron, and what opens there in grey (the owner, 2026-12-10, F12) */
+.vz-fold { margin: 20px 0 24px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .6); }
+.vz-fold > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 11px 14px;
+  font-size: 15px; font-weight: 600; color: var(--ink); border-radius: 10px; }
+.vz-fold > summary::-webkit-details-marker { display: none; }
+.vz-fold > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 2px; border-right: 2px solid var(--brand);
+  border-bottom: 2px solid var(--brand); transform: rotate(-45deg); }
+.vz-fold[open] > summary::before { transform: rotate(45deg); }
+.vz-fold > summary::after { content: attr(data-note); margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
+.vz-fold > summary:hover { background: rgba(13, 124, 109, .05); }
+.vz-fold[open] > summary { border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+.vz-fold > .vz-fig { margin: 0; border: 0; border-radius: 0 0 10px 10px; }
+@media (max-width: 560px) { .vz-fold > summary::after { flex-basis: 100%; margin-left: 18px; } }
+@media (prefers-reduced-motion: no-preference) { .vz-fold > summary::before { transition: transform .15s; } }
+.vz-fig figcaption { color: var(--muted); font-size: 14.5px; line-height: 1.5; margin-top: 12px; }
+.vz-fig figcaption b, .vz-fig figcaption strong { color: var(--ink); }
+.vz-title { font-size: 17px; line-height: 1.35; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+.vz-face { width: 44px; height: 44px; flex: none; }  /* a paper face beside the title (face:); Penny's is her own avatar */
+.vz-src { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
+/* code (kind: code): the real lines, numbered as in the file, comments in their own color; it scrolls, the page doesn't */
+.vz-code { margin: 0; padding: 12px 0; font-size: 13.5px; line-height: 1.55; border-radius: 10px; box-shadow: none; border: var(--pw2) solid var(--ink); }
+.vz-code code { display: block; }
+/* every line wraps, and its wrapped part hangs under its own indent, two spaces in (--i: the line's leading spaces), so
+   a long key line never hides its end off the box's edge; a prompt's prose hangs flush under its text */
+.vz-code .ln { display: block; min-height: 1.55em; padding-right: 16px; white-space: pre-wrap; overflow-wrap: anywhere;
+  --h: calc(4.5em + (var(--i, 0) + 2) * 1ch); padding-left: var(--h); text-indent: calc(-1 * var(--h)); }
+.vz-code .ln::before { content: attr(data-n); display: inline-block; width: 3.4em; padding-right: 1.1em; text-align: right; text-indent: 0; color: #8f8a9c; user-select: none; }
+.vz-code .cm { color: var(--mint); }
+.vz-code .fold { background: #2c2b36; }
+.vz-code:is([data-lang="markdown"], [data-lang="text"]) .ln { --h: calc(4.5em + var(--i, 0) * 1ch); }
+@media (max-width: 600px) { .vz-code { font-size: 12px; } .vz-code .ln::before { width: 2.6em; padding-right: .8em; }
+  .vz-code .ln { --h: calc(3.4em + (var(--i, 0) + 2) * 1ch); } .vz-code:is([data-lang="markdown"], [data-lang="text"]) .ln { --h: calc(3.4em + var(--i, 0) * 1ch); } }
+.vz-fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 12px; font-size: 13.5px; color: var(--muted);
+  border: var(--pw2) solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--card, #fff); }
+.vz-fbar > span { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.vz-fbar b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; color: var(--ink); }
+.vz-fbar a { font-weight: 650; white-space: nowrap; display: inline-flex; align-items: center; gap: .35em; }
+.vz-gitmark { width: 1.1em; height: 1.1em; flex: none; fill: currentColor; }
+.vz-fbar + .vz-code { border-radius: 0 0 10px 10px; }
+.vz-fbar + .bl-table { margin-top: 0; border: var(--pw2) solid var(--ink); border-radius: 0 0 10px 10px; }
+.vz-gh { display: block; width: fit-content; font-size: 13.5px; margin-top: 6px; }
+.vz-gh code { font-size: 12.5px; }
+/* a real screenshot (kind: shot): the page itself, in an ink frame, a link to it */
+.vz-shot { display: block; border: var(--pw2) solid var(--ink); border-radius: 10px; overflow: hidden; line-height: 0; background: #fff; }
+.vz-shot img { display: block; width: 100%; height: auto; }
+/* a primary source's own screenshots (kind: source): side by side on a laptop, one above the other on a phone */
+.vz-source { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; align-items: start; }
+.vz-source a { display: block; border: var(--pw2) solid var(--ink); border-radius: 10px; overflow: hidden; line-height: 0; background: #fff; }
+.vz-source img { display: block; width: 100%; height: auto; }
+@media (max-width: 600px) { .vz-source { grid-template-columns: minmax(0, 1fr); } }
+.vz-is-source .vz-source { max-width: 600px; }  /* a post's own screenshot, at the size it shows on its site */
+/* a checklist (kind: checklist): boxes a reader can tick as they go; nothing is saved */
+.vz-check { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+article .vz-check li { max-width: none; margin: 0; }
+.vz-check label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: var(--pw2) solid var(--ink); border-radius: 10px; cursor: pointer; line-height: 1.5; }
+.vz-check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--brand); }
+.vz-check label:has(input:checked) { background: #eefbf2; }
+.vz-check label:has(input:checked) b { text-decoration: line-through; text-decoration-thickness: 2px; }
+/* an excerpt from the primary document (kind: quote) */
+article .vz-quote { margin: 0; padding: 4px 0 4px 18px; border-left: 5px solid var(--sun); color: var(--ink); font-size: 18px; line-height: 1.55; }
+.vz-quote p { margin: 0; max-width: none; }
+.vz-src .bl-ours { font-size: 12px; }
+.vz-paths { display: grid; gap: 10px; }  /* the two-paths figure: one start, two lanes of three boxes */
+.vz-start { text-align: center; border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px; background: #ffe7a3; font-size: 14.5px; }
+.vz-lane { display: grid; grid-template-columns: 110px 1fr 24px 1fr 24px 1fr; align-items: center; gap: 6px; }
+.vz-lane > b { font-family: var(--round); font-size: 14px; }
+.vz-lane > div { border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px; background: var(--card); font-size: 14px; line-height: 1.4; height: 100%; box-sizing: border-box; }
+.vz-lane > .vz-end { font-weight: 650; background: #e6f4ef; }
+.vz-lane > span { text-align: center; font-weight: 700; }
+@media (max-width: 600px) { .vz-lane { grid-template-columns: 1fr; gap: 4px; } .vz-lane > b { margin-top: 6px; } .vz-lane > span { transform: rotate(90deg); line-height: 1; justify-self: center; } }
+/* justify-self: a full-width arrow turned on its end stood 300 points tall over the boxes above and below it (UAT row 696) */
+.vz-row { margin: 0 0 12px; }
+.vz-row > small { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 4px; }
+.vz-track { display: flex; gap: 3px; }
+.vz-seg { flex: var(--w) 1 0; min-width: 0; border-radius: 6px; padding: 6px 7px; font-size: 12.5px; line-height: 1.25; overflow-wrap: break-word; hyphens: manual; }
+.vz-hit { background: #bfeee5; border: var(--pw2) solid var(--ink); color: #0b4f4a; font-weight: 600; }
+.vz-miss { background: #fff; border: var(--pw2) dashed var(--ink); color: var(--ink); }
+.vz-stop { position: relative; }
+.vz-stop::before { content: ""; position: absolute; left: -4px; top: -6px; bottom: -6px; width: 3px; background: #b42318; border-radius: 2px; }
+.vz-note { font-size: 13px; color: #b42318; font-weight: 650; margin-top: 4px; }
+.vz-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+.vz-legend i { display: inline-block; width: 14px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.vz-bars { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; font-size: 14.5px; line-height: 1.3; }
+@media (max-width: 600px) {  /* a phone: each label on its own line, so the bar keeps the width */
+  .vz-bars { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+  .vz-bars > span { grid-column: 1 / -1; margin-top: 6px; }
+}
+.vz-bars .vz-bar { height: 14px; border-radius: 999px; background: var(--brand); width: max(3px, var(--v)); }
+.vz-bars .vz-bar.vz-zero { width: 0; }  /* a zero draws nothing; any other value at least a stub */
+.vz-bars .vz-track2 { position: relative; border: var(--pw2) solid var(--ink); border-radius: 999px; background: var(--card); padding: 2px; }
+/* gap: the space between the lowest bar and the highest, shaded on the lowest bar's track, with a sticker under it */
+.vz-gap { position: absolute; top: 2px; bottom: 2px; left: calc(2px + (100% - 4px) * var(--a)); width: calc((100% - 4px) * (var(--b) - var(--a)));
+  border-radius: 0 999px 999px 0; border: 2px dashed var(--ink); border-left: 0;
+  background: repeating-linear-gradient(135deg, var(--sun) 0 5px, #fff3c4 5px 10px); }
+.vz-gap b { position: absolute; top: calc(100% + 9px); left: -6px; transform: rotate(-2deg); z-index: 1; white-space: nowrap;
+  font-family: var(--round); font-weight: 700; font-size: 13.5px; line-height: 1.4; color: var(--ink); background: var(--sun);
+  border: var(--pw2) solid var(--ink); border-radius: 999px; padding: 2px 10px; box-shadow: var(--sd2); }
+.vz-gap-r b { left: auto; right: -6px; }  /* a gap on the right half: the sticker ends where the gap does */
+.vz-is-bars:has(.vz-gap) figcaption { margin-top: 38px; }
+.vz-bars b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vz-cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: end; height: 170px;
+  border-bottom: var(--pw2) solid var(--ink); padding-top: 20px; }
+.vz-cols div { position: relative; height: var(--v); min-height: 3px; background: #bfeee5; border: var(--pw2) solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.vz-cols div.on { background: var(--brand); }
+.vz-cols span { position: absolute; top: -20px; left: -6px; right: -6px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink);
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vz-ks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 12.5px;
+  line-height: 1.3; color: var(--muted); margin-top: 4px; }
+.vz-steps { list-style: none; margin: 0; padding: 0; counter-reset: vz; display: grid; gap: 18px; }
+.vz-steps li { counter-increment: vz; position: relative; background: var(--card); border: var(--pw2) solid var(--ink); border-radius: 12px; box-shadow: var(--sd2);
+  padding: 9px 12px 9px 48px; font-size: 14.5px; line-height: 1.4; max-width: none; }
+.vz-steps li::before { content: counter(vz); position: absolute; left: 10px; top: 9px; box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--sun); color: var(--ink); border: var(--pw2) solid var(--ink); font-family: var(--round); font-size: 12.5px; font-weight: 700;
+  line-height: 1; display: grid; place-items: center; }
+/* the arrow sits in the middle of the gap, clear of the card above and its shadow */
+.vz-steps li + li::after { content: "↓"; position: absolute; left: 18px; top: -19px; color: var(--ink); font-size: 17px; font-weight: 800; line-height: 1; }
+.vz-steps b { display: block; color: var(--ink); } .vz-steps span { color: var(--muted); }
+.vz-steps li[data-color] { border-top-width: 9px; } .vz-steps li[data-color="green"] { border-top-color: #22c55e; }
+.vz-steps li[data-color="blue"] { border-top-color: #3b82f6; } .vz-steps li[data-color="red"] { border-top-color: #ef4444; }
+.vz-steps li[data-color="red"] > b { color: #c81e1e; }
+.vz-steps.vz-h { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 26px; }
+.vz-steps.vz-h li { padding: 38px 10px 10px; }
+.vz-steps.vz-h li::before { left: 10px; top: 9px; }
+.vz-steps.vz-h li + li::after { content: "→"; left: -23px; top: 12px; }
+.vz-chat { display: grid; gap: 8px; font-size: 14.5px; line-height: 1.45; }
+.vz-msg { max-width: 82%; border-radius: 12px; padding: 7px 12px 8px; border: var(--pw2) solid var(--ink); }
+.vz-msg small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+.vz-msg p { margin: 0; }
+.vz-c { justify-self: end; background: var(--card); border-bottom-right-radius: 4px; }
+.vz-a { justify-self: start; background: var(--brand-soft); border-bottom-left-radius: 4px; }
+.vz-a small { color: var(--brand); }
+.vz-t { justify-self: start; font-size: 12.5px; color: var(--muted); padding-left: 12px; border-left: 2px dashed var(--ink); overflow-wrap: anywhere; }
+.vz-t code { background: none; padding: 0; font-size: 12.5px; }
+.vz-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 14.5px; line-height: 1.45; }
+.vz-side { border-radius: 12px; padding: 10px 14px; border: var(--pw2) solid var(--ink); background: var(--card); box-shadow: var(--sd2); }
+.vz-side ul { margin: 6px 0 0; padding-left: 18px; } .vz-side li { margin: 3px 0; }
+.vz-bad { border-style: dashed; box-shadow: none; } .vz-bad > b { color: #9b2c1f; }
+.vz-good { background: #bfeee5; } .vz-good > b { color: #0b4f4a; }
+/* compare rows ({label, text}): each side spans its date, head and rows, so a row lines up with the other side's */
+.vz-rows .vz-side { display: grid; grid-template-rows: subgrid; grid-row: span var(--n); row-gap: 0; align-content: start; }
+.vz-rows .vz-side ul { display: contents; }
+.vz-rows .vz-side > b { font-family: var(--round); font-size: 17px; line-height: 1.3; padding-bottom: 6px; }
+.vz-date { justify-self: start; font-size: 12px; font-weight: 650; color: var(--ink); background: var(--sun);
+  border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 9px; margin-bottom: 6px; }
+.vz-cell { list-style: none; margin: 0; padding: 7px 0; border-top: 1.5px dashed var(--line); }
+.vz-cell small { display: block; font-size: 12px; font-weight: 650; color: var(--muted); }
+.vz-cell span { display: block; }
+.vz-cell:last-child { font-weight: 650; }
+/* a pull quote (> [!pull]): the post's own line, bold, on a brand rule at the left (BLOG_SOP R14) */
+article .vz-pull { margin: 25px 0 30px; border-left: 4px solid var(--brand); padding: 5px 0 5px 19px; font-weight: 740;
+  font-size: 1.19rem; line-height: 1.5; letter-spacing: -.015em; color: var(--ink); }
+/* the post's drawn picture under the byline (hero:, BLOG_SOP P11) */
+.bl-hero { margin: 0 0 30px; background: #f1eee2;
+  border: 1.5px solid #35423c; border-radius: 18px; box-shadow: 0 4px 0 #243631; overflow: hidden; }
+.bl-hero > img { display: block; width: 100%; height: auto; }
+/* a hero's word tags (BLOG_SOP P12): text over the print, each with a dotted line to its object; the post only */
+.bl-hero:has(.bl-tag) { position: relative; }
+.bl-hero .bl-tag-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bl-hero .bl-tag-lines line { stroke: #243631; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.bl-hero .bl-tag-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #243631; }
+.bl-hero .bl-tag { position: absolute; background: #fffdf5; color: var(--ink); border: 1.5px solid #243631; border-radius: 7px;
+  box-shadow: 2px 2px 0 #243631; font-size: 12px; line-height: 1.2; padding: 4px 8px; white-space: nowrap; }
+.bl-hero .bl-tag b { display: block; font-size: 13px; font-weight: 700; color: var(--brand); }
+/* where a guardrail lives: three layers, ask, hold and prove */
+.vz-layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 14px; line-height: 1.42; }
+/* each box spans four shared rows, so the three "In Penny" lines start on one line */
+.vz-layer { border: var(--pw2) solid var(--ink); border-radius: 12px; padding: 10px 13px 12px; background: var(--card); box-shadow: var(--sd2); display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 6px; }
+.vz-layer > small { justify-self: start; font-family: var(--round); font-weight: 700; font-size: 12.5px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 9px; background: var(--code); }
+.vz-layer > b { font-family: var(--round); font-size: 17px; line-height: 1.25; }
+.vz-layer > p { margin: 0; max-width: none; }
+.vz-layer > p.vz-in { font-size: 13px; color: var(--muted); border-top: 1.5px dashed var(--line); padding-top: 6px; }
+.vz-layer > p.vz-in i { font-style: normal; font-weight: 650; color: var(--ink); }
+.vz-layer.vz-hold { background: #bfeee5; } .vz-layer.vz-hold > small { background: var(--mint); }
+.vz-layer.vz-ask > small { background: var(--sun); } .vz-layer.vz-prove > small { background: var(--brand-soft); }
+.vz-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 26px; }
+.vz-cards div { padding: 12px 14px; font-size: 14.5px; line-height: 1.4; color: var(--muted); }
+.vz-cards b { display: block; font-size: 28px; line-height: 1.1; color: var(--brand); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.vz-toc { font-size: 15px; margin: 0 0 24px; }
+.vz-toc h2, .vz-toc summary { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
+.vz-toc ol { margin: 0; padding-left: 22px; } .vz-toc li { margin: 4px 0; line-height: 1.35; }
+.vz-toc-in { display: none; }
+details.vz-toc { padding: 10px 14px; }
+details.vz-toc summary { margin: 0; cursor: pointer; min-height: 28px; display: flex; align-items: center; list-style: none; }
+details.vz-toc summary::-webkit-details-marker { display: none; }
+details.vz-toc summary::after { content: "▾"; margin-left: auto; font-size: 16px; color: var(--brand); }
+details.vz-toc[open] summary { margin-bottom: 6px; } details.vz-toc[open] summary::after { content: "▴"; }
+.vz-src i { font-style: normal; white-space: nowrap; }
+/* Reading aids (the "reading aids" section below): answer-first bold, asides, glossary popovers, # links, the
+   progress bar, "where am I" and a figure's slider */
+.vz-lead { font-weight: 700; }
+.vz-aside { margin: 20px 0; padding: 12px 18px; background: var(--brand-soft); }
+.vz-aside p { margin: 0; }
+.vz-more summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; list-style: none; }
+.vz-more summary::-webkit-details-marker { display: none; }
+.vz-more summary::after { content: "▾"; margin-left: auto; font-size: 16px; color: var(--brand); }
+.vz-more[open] summary { margin-bottom: 6px; } .vz-more[open] summary::after { content: "▴"; }
+.vz-term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help;
+  text-decoration: underline dotted var(--brand) 2px; text-underline-offset: 3px; }
+.vz-term:hover, .vz-term:focus-visible { color: var(--brand); }
+.vz-pop { max-width: min(20rem, calc(100vw - 32px)); margin: auto; padding: 12px 14px; background: var(--card); color: var(--ink);
+  border: var(--pw2) solid var(--ink); border-radius: 12px; box-shadow: var(--sd); font-size: 14.5px; line-height: 1.5; }
+.vz-pop b { display: block; } .vz-pop a { display: inline-block; margin-top: 4px; font-size: 13.5px; }
+.vz-course .vz-k { display: block; margin-bottom: 4px; font-size: 12.5px; color: var(--muted); } .vz-course .vz-k b { display: inline; color: var(--ink); }
+.vz-course .vz-go { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.vz-course .vz-go a { margin: 0; font-weight: 650; }
+@supports (anchor-name: --a) {  /* under the word, flipped if it would leave the screen; else the browser centres it. Fixed,
+     not absolute: an absolute card checks the page's top screenful, so far down a page it never flipped (2026-12-14) */
+  .vz-pop { position: fixed; inset: auto; top: anchor(bottom); left: anchor(left); margin: 6px 0 0;
+    position-try-fallbacks: flip-inline, flip-block; width: min(20rem, calc(100vw - 32px)); }
+  @media (max-width: 600px) {  /* a phone has no room to flip: the box spans the screen, 16px in, under the word */
+    .vz-pop { position: fixed; left: 16px; right: 16px; width: auto; max-width: none; position-try-fallbacks: flip-block; }
+  }
+}
+article h2 { scroll-margin-top: 76px; }
+.vz-nb { white-space: nowrap; }
+.vz-hash { margin-left: 8px; color: var(--muted); opacity: .5; text-decoration: none; font-weight: 400; }
+.vz-hash:hover, .vz-hash:focus-visible { opacity: 1; color: var(--brand); }
+.vz-prog { position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; background: var(--brand); transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0)); pointer-events: none; }
+@supports (animation-timeline: scroll()) {
+  .vz-prog { animation: vz-grow linear both; animation-timeline: scroll(root); }
+  @keyframes vz-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+.vz-here { display: none; }
+.vz-where { margin: 0; inset: auto 16px auto 16px; top: 100px; max-height: calc(100vh - 140px); overflow-y: auto; padding: 12px 16px;
+  background: var(--card); color: var(--ink); border: var(--pw) solid var(--ink); border-radius: 14px; box-shadow: var(--sd); font-size: 15px; }
+.vz-where h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.vz-where ol { margin: 0; padding-left: 22px; } .vz-where li { margin: 6px 0; line-height: 1.35; }
+.vz-where a[aria-current] { color: var(--ink); font-weight: 700; text-decoration: none; }
+@media (max-width: 900px) {
+  .vz-here:not([hidden]) { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 16px; margin: 0;
+    border: 0; border-top: 1.5px solid var(--line); background: none; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
+  .vz-here small { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vz-here span { flex: 1; min-width: 0; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vz-here i { font-style: normal; color: var(--brand); white-space: nowrap; font-size: 13px; }
+  .vz-here i::after { content: " ▾"; }
+  article h2, .bl-refs li { scroll-margin-top: 112px; }  /* under the sticky where-am-I bar, not behind it */
+}
+.vz-try { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: -4px 0 14px; padding: 8px 12px; border-radius: 12px;
+  background: #fff3c4; border: var(--pw2) dashed var(--ink); font-size: 14.5px; }
+.vz-try[hidden] { display: none; }
+.vz-try label { font-weight: 650; }
+.vz-try input { flex: 1 1 140px; min-height: 32px; accent-color: var(--brand); }
+.vz-try output { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.5ch; }
+.vz-try p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 14px; }
+.vz-try p:empty { display: none; }
+.vz-ring { position: absolute; pointer-events: none; overflow: visible; fill: none; stroke: #c2410c; stroke-width: 2.2; stroke-linecap: round; }
+.vz-ring path { vector-effect: non-scaling-stroke; }
+.vz-cols .vz-ring { top: -30px; left: -12px; width: calc(100% + 24px); height: 34px; }
+.vz-ringed { position: relative; }
+.vz-ringed .vz-ring { top: -7px; left: -10px; width: calc(100% + 20px); height: calc(100% + 14px); }
+@media (min-width: 901px) { .bl-side { max-height: calc(100vh - 100px); overflow-y: auto; scrollbar-width: thin; } }
+@media (max-width: 900px) {
+  .vz-toc-in { display: block; } .vz-toc-side { display: none; }
+  .bl-post { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .bl-side { display: none; }  /* On this page folds under the top, and the end card opens the unit */
+}
+@media (max-width: 700px) {
+  .bl-feature, .bl-feature:has(img) { grid-template-columns: 1fr; } .bl-feature img { order: -1; } .bl-feature b { font-size: 21px; }
+  .bl-grid { grid-template-columns: 1fr; }
+  .bl-ulist { columns: 1; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16.5px; }
+  .vz-fig { padding: 14px 12px 12px; }
+  .vz-seg { font-size: 11.5px; padding: 5px 5px; }
+  /* one row per number, and every label starts where the widest number ends: the number never wraps or runs into its label */
+  .vz-cards { grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; }
+  .vz-cards div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+  .vz-cards b { font-size: 24px; margin: 0; white-space: nowrap; }
+  .vz-compare { grid-template-columns: 1fr; }
+  .vz-layers { grid-template-columns: 1fr; }
+  article .vz-pull { font-size: 1.12rem; }
+  .bl-hero { margin-bottom: 25px; }
+  .bl-hero .bl-tag { font-size: 11px; padding: 2px 6px; border-radius: 5px; box-shadow: 1.5px 1.5px 0 #243631; }
+  .bl-hero .bl-tag b { font-size: 11.5px; }
+  .bl-hero .bl-tag i { display: none; }
+  .bl-dek { font-size: 1.08rem; }
+  article h2[data-kick]::before { font-size: 10px; letter-spacing: .08em; }
+  .vz-msg { max-width: 92%; }
+  .vz-steps.vz-h { grid-auto-flow: row; grid-template-columns: 1fr; gap: 18px; }
+  .vz-steps.vz-h li { padding: 9px 12px 9px 48px; } .vz-steps.vz-h li::before { left: 10px; top: 9px; }
+  .vz-steps.vz-h li + li::after { content: "↓"; left: 18px; top: -19px; } .vz-steps.vz-h li[data-color] + li::after { top: -26px; }
+  .bl-top { gap: 12px; padding: 0 16px; } .bl-top nav { display: none; }
+  /* the blog's front page keeps its links on a phone, as a short row under the logo; a post's bar has its On this page
+     line there instead, and its foot has the links */
+  .bl-hub .bl-top { flex-wrap: wrap; row-gap: 0; }
+  .bl-hub .bl-top nav { display: flex; order: 3; flex: 1 0 100%; gap: 22px; font-size: 14px; margin-top: -6px; padding-bottom: 6px; }
+  .bl-hub .bl-top nav a { display: inline-flex; align-items: center; min-height: 32px; }
+  .bl-hub ~ main .bl-track { scroll-margin-top: 108px; }
+  .bl-grid b { font-size: 17px; }
+  .bl-grid .bl-stat em { font-size: 22px; }
+  .bl-btn { min-height: 44px; padding: 0 16px; font-size: 15px; }  /* 44: the hub's Start the free course sits by the logo */
+  .bl-wrap { padding: 18px 16px 48px; }
+  article h2 { font-size: 23px; }
+  article th, article td { padding: 10px 8px; }  /* a table that stays a grid keeps room for its words */
+  /* a table of 3 or 4 columns turns into one card per row, each answer under its column's name (BLOG_SOP R5) */
+  .bl-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bl-stack table, .bl-stack tbody, .bl-stack tr, .bl-stack td { display: block; width: auto; min-width: 0; }
+  .bl-stack tr { padding: 14px 14px 12px; border-top: 1px solid var(--line); }
+  .bl-stack tbody tr:first-child { border-top: 0; }
+  .bl-stack td, .bl-stack tbody td:first-child { width: auto; border: 0; padding: 0; margin: 0 0 8px; }
+  .bl-stack tbody td:first-child { font-size: 16px; margin-bottom: 10px; }
+  .bl-stack td:last-child { margin-bottom: 0; }
+  .bl-stack td[data-k]::before { content: attr(data-k); display: table; margin-bottom: 3px; }
+  .bl-stack td[data-k]:not([class])::before { border: 0; padding: 0; font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+}
+/* The bar's button gets shorter on a narrow phone, as the home page's does, so logo and button fit without a sideways
+   scroll: "Start the course" at 375, "Start" at 360 and under (its aria-label keeps the whole name) */
+@media (max-width: 400px) { .bl-top .bl-btn .bl-free { display: none; } }
+@media (max-width: 370px) { .bl-top .bl-btn .bl-rest { display: none; } }
+/* The same cross-fade as the app's pages on a phone (web/style.css), so a link from the landing page into the blog
+   finishes its transition instead of aborting it. */
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Gesture Tree", "url": "https://agentclassroom.dev/art/gesture-tree", "description": "Turn a sparkling Christmas tree, scatter its lights into stars and open six gifts. Play with touch, a mouse or optional hand gestures.", "isAccessibleForFree": true, "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://agentclassroom.dev/"}, {"@type": "ListItem", "position": 2, "name": "Art", "item": "https://agentclassroom.dev/art"}, {"@type": "ListItem", "position": 3, "name": "Gesture Tree", "item": "https://agentclassroom.dev/art/gesture-tree"}]}</script><link rel="stylesheet" href="./starlight.css"><link rel="modulepreload" href="./vendor/three.module.js"><script>// Share, on a blog post (by the byline and after the Try it card) and on a finished unit's end screen. A phone opens
+// its own share sheet, which holds every app it has. A laptop opens a menu of the certificate's set: Copy link, Post
+// on LinkedIn, Post on X, Post on Bluesky. Each is a plain link to that site's own share page, so no script of theirs
+// runs on ours, and a post shows its share picture there (web/og, scripts/make_og.py). The blog inlines this file
+// (seo.SHARE_JS); a unit page loads it (server.py). seo.share_links draws the same links for the post's end row.
+// A page may add its own items at the top (opt.more: [{icon, label, run}], the Gesture Tree's Save picture): then a
+// phone opens the menu too, with Share link… for its sheet.
+(() => {
+  if (window.Share) return;
+  const enc = encodeURIComponent;
+  // The phone's sheet only on a touch screen: a laptop's browser may have one too, but its menu is the better pick there
+  const sys = () => !!navigator.share && matchMedia("(pointer: coarse)").matches;
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const ICON = {
+    copy: svg("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"),
+    li: '<span class="sh-in" aria-hidden="true">in</span>', x: '<b class="sh-gl" aria-hidden="true">𝕏</b>',
+    bsky: '<span class="sh-gl" aria-hidden="true">🦋</span>',
+    sheet: svg("M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"),
+  };
+  // With words drafted (a finished unit), each post starts with them; a post's own link has only its title.
+  function links({ url, title, text }) {
+    const say = text || title;
+    return [
+      ["li", "Post on LinkedIn", text ? `https://www.linkedin.com/feed/?shareActive=true&text=${enc(`${text} ${url}`)}`
+        : `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
+      ["x", "Post on X", `https://x.com/intent/post?text=${enc(say)}&url=${enc(url)}`],
+      ["bsky", "Post on Bluesky", `https://bsky.app/intent/compose?text=${enc(`${say} ${url}`)}`],
+    ];
+  }
+  const css = document.createElement("style");
+  css.textContent = `
+.sh-pop { position: absolute; z-index: 60; min-width: 210px; padding: 6px; margin: 0; background: #fff; color: var(--ink, #1f1f27);
+  border: 2px solid var(--ink, #1f1f27); border-radius: 12px; box-shadow: 4px 4px 0 var(--ink, #1f1f27); box-sizing: border-box; }
+.sh-pop [role=menuitem] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 10px; border: 0;
+  border-radius: 8px; background: none; color: inherit; text-decoration: none; font: 600 15px/1.2 system-ui, sans-serif; text-align: left;
+  cursor: pointer; box-sizing: border-box; }
+.sh-pop [role=menuitem]:hover, .sh-pop [role=menuitem]:focus-visible { background: #eef7f4; outline: none; }
+.sh-pop [role=menuitem]:focus-visible { box-shadow: inset 0 0 0 2px var(--ink, #1f1f27); }
+.sh-pop svg { width: 16px; height: 16px; flex: none; }
+.sh-in { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 3px; background: #0a66c2; color: #fff;
+  font: 800 12px/1 system-ui, sans-serif; }
+.sh-gl { display: inline-block; width: 18px; flex: none; text-align: center; font-size: 16px; font-weight: 700; }
+.sh-pop .sh-ic { display: inline-grid; place-items: center; width: 18px; flex: none; }`;
+  document.head.append(css);
+
+  async function copy(url, el, done) {
+    const was = el.innerHTML;
+    try { await navigator.clipboard.writeText(url); el.innerHTML = `${ICON.copy}✓ Link copied`; }
+    catch { el.textContent = "Couldn't copy: the link is in the address bar"; }
+    setTimeout(() => { el.innerHTML = was; done?.(); }, 1400);
+  }
+
+  let open = null;  // { btn, pop }
+  function close(focus) {
+    if (!open) return;
+    const { btn, pop } = open; open = null;
+    pop.remove(); btn.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", outside, true);
+    if (focus) btn.focus();
+  }
+  function outside(e) { if (open && !open.pop.contains(e.target) && !open.btn.contains(e.target)) close(false); }
+
+  function menu(btn, opt) {
+    const pop = document.createElement("div");
+    pop.className = "sh-pop"; pop.setAttribute("role", "menu"); pop.setAttribute("aria-label", "Share");
+    const more = opt.more || [];
+    pop.innerHTML = more.map((m, i) => `<button type="button" role="menuitem" data-more="${i}"><span class="sh-ic">${m.icon}</span>${m.label}</button>`).join("")
+      + (sys() && more.length ? `<button type="button" role="menuitem" data-sheet><span class="sh-ic">${ICON.sheet}</span>Share link…</button>`
+      : `<button type="button" role="menuitem" data-copy><span class="sh-ic">${ICON.copy}</span>Copy link</button>`
+      + links(opt).map(([k, label, href]) => `<a role="menuitem" data-to="${k}" href="${href}" target="_blank" rel="noopener nofollow">${ICON[k]}${label}</a>`).join(""));
+    document.body.append(pop);
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    // under the button, from its left edge, kept on screen; above it when there's no room below
+    const left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8));
+    const below = r.bottom + 8 + pop.offsetHeight < innerHeight || r.top < pop.offsetHeight + 16;
+    pop.style.left = `${left + scrollX}px`;
+    pop.style.top = `${(below ? r.bottom + 8 : r.top - 8 - pop.offsetHeight) + scrollY}px`;
+    const items = [...pop.querySelectorAll("[role=menuitem]")];
+    pop.addEventListener("keydown", (e) => {
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); close(true); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+      } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
+      else if (e.key === "Tab") close(false);
+    });
+    pop.querySelector("[data-copy]")?.addEventListener("click", (e) => copy(opt.url, e.currentTarget, () => close(true)));
+    pop.querySelector("[data-sheet]")?.addEventListener("click", () => { close(false); sheet(btn, opt); });
+    pop.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => { close(false); more[b.dataset.more].run(); }));
+    pop.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setTimeout(() => close(false))));
+    open = { btn, pop };
+    btn.setAttribute("aria-expanded", "true");
+    document.addEventListener("pointerdown", outside, true);
+    items[0].focus({ preventScroll: true });
+  }
+
+  // The phone's sheet; if it fails, the laptop's menu
+  async function sheet(btn, opt) {
+    try { await navigator.share({ title: opt.title, text: opt.text, url: opt.url }); }
+    catch (e) { if (e?.name !== "AbortError") menu(btn, { ...opt, more: [] }); }
+  }
+  // Press Share: the phone's sheet, else the menu (pressed again, the menu closes)
+  async function press(btn, opt) {
+    if (sys() && !opt.more?.length) return sheet(btn, opt);
+    if (open && open.btn === btn) { close(true); return; }
+    close(false); menu(btn, opt);
+  }
+  // A Share button: a menu on a laptop, the sheet on a phone (so it doesn't say it opens a menu there)
+  function button(btn, opt) {
+    const more = (typeof opt === "function" ? opt() : opt).more?.length;
+    if (sys() && !more) btn.removeAttribute("aria-haspopup"); else { btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); }
+    btn.addEventListener("click", () => press(btn, typeof opt === "function" ? opt() : opt));
+  }
+  addEventListener("resize", () => close(false));
+  window.Share = { sys, links, press, button, copy, close };
+})();
+</script></head><body>
+<main id="night" data-theme="pine" aria-label="Gesture Tree">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="cross" d="M6 6l12 12M6 18 18 6"/>
+      <path id="back" d="m15 5-7 7 7 7"/>
+      <path id="spark" d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM18 1v7m-3.5-3.5h7M20 17v5m-2.5-2.5h5"/>
+      <path id="hand" d="M6 13V6a1.55 1.55 0 0 1 3.1 0v5-8a1.55 1.55 0 0 1 3.1 0v8-7a1.55 1.55 0 0 1 3.1 0v7-4a1.55 1.55 0 0 1 3.1 0v8c0 10-10 9-13 4L1.6 13q-.9-3.6 2.2-2Z"/>
+      <linearGradient id="foil"><stop stop-color="#b6641a"/><stop offset=".27" stop-color="#ffd571"/><stop offset=".5" stop-color="#fffac7"/><stop offset=".74" stop-color="#f9b640"/><stop offset="1" stop-color="#a95810"/></linearGradient>
+      <linearGradient id="paper" x2=".3" y2="1"><stop stop-color="white" stop-opacity=".5"/><stop offset=".5" stop-opacity="0"/><stop offset="1" stop-opacity=".3"/></linearGradient>
+      <pattern id="stars" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M4 1 5 4 8 5 5 6 4 9 3 6 0 5 3 4ZM10 10h2v2h-2Z" fill="#fff0bc" opacity=".8"/></pattern>
+      <symbol id="parcel" viewBox="0 0 80 86">
+        <g fill="currentColor" stroke="#ffd785" stroke-width="1.4" stroke-linejoin="round">
+          <path d="M8 31 51 38 72 29V70L51 81 8 74Z"/>
+          <path d="M4 25 31 18 76 24V37L52 47 4 39Z"/>
+        </g>
+        <path fill="url(#paper)" d="M8 40 51 47V81L8 74ZM4 25 52 33V47L4 39Z"/>
+        <path fill="url(#stars)" d="M8 41 51 48V81L8 74Z"/>
+        <path fill="#120520" opacity=".4" d="M51 47 72 39V70L51 81ZM52 33 76 24V37L52 47Z"/>
+        <path fill="#fff6d8" opacity=".45" d="M4 25 31 18 76 24 52 33Z"/>
+        <path fill="url(#foil)" d="M21 28 33 30V78L21 76Z"/>
+        <path fill="#fdb843" d="M59 30 67 27V73L59 77Z"/>
+        <path d="M27 29 51 20M63 29 24 20" stroke="#ffdf80" stroke-width="7"/>
+        <g fill="none" stroke="url(#foil)" stroke-width="6">
+          <path d="M39 23C-5 26 18-15 39 23ZM39 23C78 21 57-16 39 23Z"/>
+          <path d="M16 35Q28 29 38 21Q49 27 56 41"/>
+        </g>
+        <ellipse cx="39" cy="22" rx="7" ry="6" fill="url(#foil)"/>
+        <path d="M5 25 52 33 75 24M5 39 52 47 75 37" fill="none" stroke="#fff0b5" stroke-width="1.5"/>
+      </symbol>
+    </defs>
+  </svg>
+  <div id="scene">
+    <canvas id="lights" aria-hidden="true"></canvas>
+    <button id="star" title="Light up the tree" aria-label="Light up the tree"></button>
+    <div id="gifts" role="group" aria-label="6 gifts"></div>
+    <div id="pointer" hidden></div>
+  </div>
+  <div class="top">
+    <a href="https://agentclassroom.dev/art" class="pill"><svg viewBox="0 0 24 24"><use href="#back"/></svg>Art</a>
+    <button class="round" id="music" title="Play music" aria-label="Play music" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9 20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
+    </button>
+    <button class="round" id="pause" title="Pause motion" aria-label="Pause motion">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/><path d="M7 4v16l13-8Z" fill="currentColor"/></svg>
+    </button>
+    <button class="round" id="share" title="Share or save your tree" aria-label="Share or save your tree">
+      <svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/></svg>
+    </button>
+    <button class="round" id="settings" title="Tree settings" aria-label="Tree settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+    </button>
+    <button class="round" id="expand" title="Full screen" aria-label="Full screen" hidden>
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg>
+    </button>
+  </div>
+  <h1><span id="words" role="button" tabindex="0" title="Write your own greeting" aria-haspopup="dialog">Merry Christmas</span></h1>
+  <div class="bottom">
+    <p id="hint">Drag to turn <span>✦</span> Tap a gift to open it</p>
+    <div class="actions">
+      <button class="pill gold" id="scatter"><svg viewBox="0 0 24 24"><use href="#spark"/></svg><span>Scatter stars</span></button>
+      <button class="pill" id="camera"><svg viewBox="0 0 24 24"><use href="#hand"/></svg><span>Hand gestures</span></button>
+    </div>
+  </div>
+  <aside id="monitor" hidden>
+    <video playsinline muted></video>
+    <span id="pose"></span>
+  </aside>
+  <div id="notice" role="status"></div>
+  <dialog id="controls" aria-labelledby="settingsTitle">
+    <header><h2 id="settingsTitle">Tree settings</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
+    <label class="words">Greeting<input id="ownWords" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+    <p class="group" id="colorsLabel">Colors</p>
+    <div id="themes" role="group" aria-labelledby="colorsLabel">
+      <button data-color="pine" aria-pressed="true">Pine</button>
+      <button data-color="berry" aria-pressed="false">Berry</button>
+      <button data-color="ice" aria-pressed="false">Frost</button>
+      <button data-color="gold" aria-pressed="false">Gold</button>
+      <button data-color="candy" aria-pressed="false">Candy cane</button>
+      <button data-color="midnight" aria-pressed="false">Midnight</button>
+      <button data-color="snow" aria-pressed="false">Snow white</button>
+      <button data-color="plum" aria-pressed="false">Sugarplum</button>
+    </div>
+    <p class="group" id="shapeLabel">Shape</p>
+    <div id="shapes" class="chips" role="group" aria-labelledby="shapeLabel">
+      <button data-shape="classic" aria-pressed="true">Classic</button>
+      <button data-shape="tiered" aria-pressed="false">Tiered</button>
+      <button data-shape="spiral" aria-pressed="false">Spiral</button>
+      <button data-shape="slim" aria-pressed="false">Slim</button>
+    </div>
+    <label><span>Gifts <output id="countShown" for="count">6</output></span><input id="count" type="range" min="6" max="12" step="1" value="6"></label>
+    <label>Lights<input id="density" type="range" min="2000" max="12000" step="500" value="8000"></label>
+    <p class="group" id="flakesLabel">Snowflakes</p>
+    <div id="flakes" class="chips" role="group" aria-labelledby="flakesLabel">
+      <button data-flakes="3" aria-pressed="false">Tiny</button><button data-flakes="0" aria-pressed="true">Small</button><button data-flakes="1" aria-pressed="false">Medium</button><button data-flakes="2" aria-pressed="false">Large</button><button data-flakes="4" aria-pressed="false">Huge</button>
+    </div>
+    <p class="group" id="snowLabel">Snowfall</p>
+    <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
+      <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="false">Light</button><button data-snowfall="0" aria-pressed="true">Steady</button><button data-snowfall="3" aria-pressed="false">Heavy</button><button data-snowfall="2" aria-pressed="false">Blizzard</button>
+    </div>
+    <label><span>Fireworks <output id="fireworksShown" for="fireworks">Few</output></span><input id="fireworks" type="range" min="0" max="100" step="25" value="25"></label>
+    <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
+    <label>Zoom<input id="zoom" type="range" min="65" max="125" value="100"></label>
+    <label>Volume<input id="volume" type="range" min="0" max="100" value="40"></label>
+    <label>Music box<select id="tune"></select></label>
+    <div class="actions">
+      <button class="pill" id="song">Choose music</button>
+      <button class="pill" id="play">Play</button>
+      <input type="file" accept="audio/*" id="audioFile" hidden>
+    </div>
+    <div class="track"><span id="track">Music box</span><button id="revert" hidden>Use music box</button></div>
+    <p>Use the arrow keys to turn the tree and + or − to zoom. Tab through gifts and press Enter to open one.</p>
+    <button id="reset">Reset settings</button>
+  </dialog>
+  <dialog id="greeting-box" aria-labelledby="greetTitle">
+    <header><h2 id="greetTitle">Your greeting</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
+    <form method="dialog" id="greetForm">
+      <input id="greetText" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Your greeting">
+      <button class="pill gold" id="greetDone">Done</button>
+    </form>
+    <p id="greetNote">It shows on the tree, in a saved picture and in the link when you share. Leave it empty for the usual words.</p>
+  </dialog>
+  <dialog id="intro" aria-labelledby="introTitle">
+    <header><h2 id="introTitle">Hand gestures</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
+    <p>Face the camera and hold one hand up where you can see it in the preview.</p>
+    <dl>
+      <dt>Open palm</dt><dd>Scatter the stars</dd>
+      <dt>Fist</dt><dd>Bring back the tree</dd>
+      <dt>Two fingers in a V</dt><dd>Move left or right to turn</dd>
+      <dt>Point</dt><dd>Hold over a gift to open it</dd>
+      <dt>Pinch</dt><dd>Open or close a gift</dd>
+    </dl>
+    <p>Hand tracking downloads once you allow camera access. Video stays on your device. Stop the camera anytime.</p>
+    <button class="pill gold" id="start">Turn on camera</button>
+  </dialog>
+  <dialog id="present" aria-labelledby="greeting">
+    <div class="print">
+      <div id="picture" role="img"></div>
+      <h2 id="greeting"></h2>
+      <button class="round close" aria-label="Close gift" autofocus><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+    </div>
+    <div class="actions">
+      <button id="prev" class="round" aria-label="Previous gift"><svg viewBox="0 0 24 24"><use href="#back"/></svg></button>
+      <button class="pill" id="photo">Add my photo</button>
+      <input type="file" id="photoFile" accept="image/*" hidden>
+      <button id="next" class="round" aria-label="Next gift"><svg viewBox="0 0 24 24"><use href="#back"/></svg></button>
+    </div>
+    <button id="remove" hidden>Remove photo</button>
+    <p id="photoStatus" role="status">Photos stay in this browser.</p>
+  </dialog>
+  <noscript>Enable JavaScript to play with the Gesture Tree.</noscript>
+</main>
+<script type="module" src="./starlight.js"></script>
+</body></html>

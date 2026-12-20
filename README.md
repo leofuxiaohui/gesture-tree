@@ -1,0 +1,81 @@
+# Gesture Tree
+
+A Christmas tree you steer with your hand. Wave an open palm and it scatters into a galaxy of stars; make a fist and it gathers back. Point at a gift and pinch to open it. It plays carols on a little music box band.
+
+![The Gesture Tree turns, scatters into stars and gathers back](docs/demo.webp)
+
+**[▶ Play it at agentclassroom.dev/art/gesture-tree](https://agentclassroom.dev/art/gesture-tree)**: free, no sign-in, nothing to install. Touch and a mouse work too; the camera is optional.
+
+## What you can do
+
+- **Turn it** by dragging, or with two fingers in a V in front of the camera.
+- **Scatter and gather** the lights: *Scatter stars*, or an open palm and a fist.
+- **Open the gifts**: six under the tree, up to twelve, each with a picture and a caption.
+- **Play carols**: six public-domain carols on a music box, piano and strings.
+- **Make it yours**: 8 colors, 4 shapes, snow, fireworks and your own greeting. Your settings stay in your browser.
+- **Share it**: a link that holds your tree, or a saved picture.
+
+## Hand gestures
+
+The camera only turns on when you press **Hand gestures**, and the browser asks you first. Video never leaves your device: the hand model runs in your browser.
+
+| Your hand | The tree |
+|---|---|
+| ✋ Open palm | Scatter into stars |
+| ✊ Fist | Gather back into a tree |
+| ✌️ Two fingers in a V, moving | Turn the tree, as fast as your hand moves |
+| ☝️ Point | Aim at a gift |
+| 🤏 Pinch | Open the gift you aim at, or close it |
+
+## How it works
+
+No framework and no build step: plain JavaScript modules, one canvas, and three.js only for the gift boxes.
+
+```mermaid
+flowchart LR
+    page["index.html<br/>the page"] --> main["starlight.js<br/>wires it together"]
+    main --> scene["starlight-scene.js<br/>tree and galaxy:<br/>one point cloud"]
+    scene --> boxes["starlight-boxes.js<br/>3D gift boxes<br/>(three.js)"]
+    scene --> snow["starlight-snow.js<br/>snowfall"]
+    main --> music["starlight-music.js<br/>six carols"]
+    music --> band["starlight-band.js<br/>music box, piano,<br/>strings"]
+    band --> notes[("starlight-notes/<br/>recorded notes")]
+    main --> mine["starlight-mine.js<br/>greeting, settings,<br/>share link, picture"]
+    camera(["camera"]) --> hands["starlight-hands.js<br/>a worker runs<br/>MediaPipe"]
+    hands -- "palm · fist · V · point · pinch" --> main
+```
+
+- **One point cloud.** The tree and the galaxy are the same 12,000 points. Scattering moves each point from its place on the tree to its place in a spiral galaxy, and back. Each frame, the points are turned in 3D and projected onto a 2D canvas (`starlight-scene.js`).
+- **Gifts in depth.** three.js draws each gift box once into its own tile of an off-screen sheet. The scene paints those tiles into the canvas in depth order, so lights in front of a box glow over it. Without WebGL, the gifts stay flat paper parcels.
+- **Hands in a worker.** `starlight-hands.js` doubles as its own Web Worker. Only after you allow the camera does it load [MediaPipe's gesture recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) and send frames to it off the main thread. A pinch isn't a built-in pose: it's the gap between thumb and index finger. A pose must hold for a moment before it acts, so a one-frame misread does nothing.
+- **A small band.** Each carol is written as bars of chords and notes (`starlight-music.js`). The band plays the tune on music box bells, broken chords on piano and a soft string pad, with a little give in time and loudness (`starlight-band.js`).
+
+## Run it yourself
+
+It's a static page. Serve this folder with any static file server, then open the address it prints:
+
+```bash
+python -m http.server 8000      # then open http://localhost:8000
+```
+
+Opening `index.html` straight from disk won't work, because browsers block JavaScript modules there. The camera works on `localhost` or over https.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The page, as agentclassroom.dev serves it |
+| `starlight*.js`, `starlight.css` | The tree (it began as the Starlight Tree, so its files keep that name) |
+| `starlight-notes/` | Recorded instrument notes |
+| `tree/` | The six gift pictures |
+| `vendor/` | three.js |
+| `site/` | The icons and sky pictures the page shares with the rest of the site |
+
+## Credits and license
+
+- Code (`*.js`, `*.css`, `index.html`): MIT, in [LICENSE](LICENSE).
+- Pictures, words and music: CC BY-NC-SA 4.0, in [LICENSE-ART.md](LICENSE-ART.md), which also lists what others made: three.js (MIT), MediaPipe (Apache 2.0, loaded from its CDN), the Great Vibes font (OFL) and the FluidR3 sound bank (CC BY 3.0).
+
+## Part of Agent Classroom
+
+The Gesture Tree is one of the art pieces at [agentclassroom.dev/art](https://agentclassroom.dev/art), next to a free hands-on course on building AI agents ([agent-classroom](https://github.com/leofuxiaohui/agent-classroom)). This repo is copied from the site's source each time the piece changes, so a pull request is applied there by hand. Issues are welcome.
