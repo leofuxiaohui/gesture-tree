@@ -35,8 +35,7 @@ export function forget() {
 }
 
 // A shared tree travels in the address's #: colors, shape (when not Classic), gifts, fireworks (when not the usual
-// Few) and greeting.
-// Photos never do.
+// Few), greeting, and the code of the photos its owner sent with it (p, starlight.js). Never a photo itself.
 export const FIREWORKS = 25;
 export function fromLink(hash = location.hash) {
   const q = new URLSearchParams(hash.replace(/^#/, "")), out = {};
@@ -48,6 +47,7 @@ export function fromLink(hash = location.hash) {
   if (q.has("f") && [0, 25, 50, 75, 100].includes(f)) out.fireworks = f;
   const m = clean(q.get("m"));
   if (m) out.words = m;
+  if (/^[\w-]{16}$/.test(q.get("p") || "")) out.photos = q.get("p");
   return out;
 }
 export function link(tree) {
@@ -55,6 +55,7 @@ export function link(tree) {
   if (tree.shape && tree.shape !== "classic") q.set("s", tree.shape);
   if (tree.fireworks !== undefined && tree.fireworks !== FIREWORKS) q.set("f", String(tree.fireworks));
   if (tree.words) q.set("m", tree.words);
+  if (tree.photos) q.set("p", tree.photos);
   // A tree sent to someone opens at /for-you, so its preview in a chat says it's for them (workshop/starlight.py).
   return location.origin + location.pathname.replace(/\/for-you\/?$/, "") + "/for-you#" + q;
 }
