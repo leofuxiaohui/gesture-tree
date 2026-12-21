@@ -9,7 +9,7 @@ A Christmas tree you steer with your hand. Wave an open palm and it scatters int
 ## See it
 
 <table>
-<tr><td width="50%" align="center" valign="top"><img src="docs/looks.webp" alt="The tree in each of its eight colors, then its four shapes"><br><b>Make it yours</b>: eight colors and four shapes</td><td width="50%" align="center" valign="top"><img src="docs/sky.webp" alt="Snowfall turned up to a blizzard, then a firework"><br><b>Snow and fireworks</b>, from the settings</td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/looks.webp" alt="The tree in each of its eight colors, then its eight shapes"><br><b>Make it yours</b>: eight colors and eight shapes</td><td width="50%" align="center" valign="top"><img src="docs/sky.webp" alt="Snowfall turned up to a blizzard, then a firework"><br><b>Snow and fireworks</b>, from the settings</td></tr>
 <tr><td width="50%" align="center" valign="top"><img src="docs/gifts.webp" alt="A gift opens with its picture and caption, then the next one"><br><b>Open a gift</b>: a picture and a caption in each</td><td width="50%" align="center" valign="top"><img src="docs/phone.webp" alt="On a phone, the tree turns and scatters into stars" width="180"><br><b>On a phone</b>: drag, tap, scatter</td></tr>
 </table>
 
@@ -19,7 +19,7 @@ A Christmas tree you steer with your hand. Wave an open palm and it scatters int
 - **Scatter and gather** the lights: *Scatter stars*, or an open palm and a fist.
 - **Open the gifts**: six under the tree, up to twelve, each with a picture and a caption.
 - **Play carols**: six public-domain carols on a music box, piano and strings.
-- **Make it yours**: 8 colors, 4 shapes, snow, fireworks and your own greeting. Your settings stay in your browser.
+- **Make it yours**: 8 colors, 8 shapes, snow, fireworks and your own greeting. Your settings stay in your browser.
 - **Share it**: a link that holds your tree, or a saved picture.
 
 ## Hand gestures
