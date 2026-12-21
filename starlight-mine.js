@@ -34,9 +34,15 @@ export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
 }
 
-// A shared tree travels in the address's #: colors, shape (when not Classic), gifts, fireworks (when not the usual
-// Few), greeting, and the code of the photos its owner sent with it (p, starlight.js). Never a photo itself.
+// A shared tree travels in the address's #: colors, gifts and greeting, and whatever isn't the usual: the shape,
+// fireworks, snowflakes, snowfall, music, lights, spin and zoom, so a friend sees the tree as you made it. Photos never
+// do: they stay on your device (Save playable tree carries them in a file).
 export const FIREWORKS = 25;
+// Link letter, the tree's key, its usual value, and the values it may take.
+const MORE = [["n", "flakes", 1, v => [0, 1, 2, 3, 4].includes(v)], ["w", "snowfall", 0, v => [-1, 0, 1, 2, 3].includes(v)],
+              ["t", "tune", -1, v => Number.isInteger(v) && v >= -1 && v < 40],
+              ["l", "density", 8000, v => v >= 2000 && v <= 12000 && v % 500 === 0],
+              ["r", "spin", 18, v => Number.isInteger(v) && v >= 0 && v <= 100], ["z", "zoom", 100, v => Number.isInteger(v) && v >= 65 && v <= 125]];
 export function fromLink(hash = location.hash) {
   const q = new URLSearchParams(hash.replace(/^#/, "")), out = {};
   if (THEMES.includes(q.get("c"))) out.theme = q.get("c");
@@ -47,7 +53,7 @@ export function fromLink(hash = location.hash) {
   if (q.has("f") && [0, 25, 50, 75, 100].includes(f)) out.fireworks = f;
   const m = clean(q.get("m"));
   if (m) out.words = m;
-  if (/^[\w-]{16}$/.test(q.get("p") || "")) out.photos = q.get("p");
+  for (const [k, key, , ok] of MORE) if (q.has(k) && q.get(k) !== "" && ok(Number(q.get(k)))) out[key] = Number(q.get(k));
   return out;
 }
 export function link(tree) {
@@ -55,7 +61,7 @@ export function link(tree) {
   if (tree.shape && tree.shape !== "classic") q.set("s", tree.shape);
   if (tree.fireworks !== undefined && tree.fireworks !== FIREWORKS) q.set("f", String(tree.fireworks));
   if (tree.words) q.set("m", tree.words);
-  if (tree.photos) q.set("p", tree.photos);
+  for (const [k, key, usual] of MORE) if (Number.isFinite(tree[key]) && tree[key] !== usual) q.set(k, String(tree[key]));
   // A tree sent to someone opens at /for-you, so its preview in a chat says it's for them (workshop/starlight.py).
   return location.origin + location.pathname.replace(/\/for-you\/?$/, "") + "/for-you#" + q;
 }

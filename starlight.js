@@ -5,9 +5,13 @@ import {boxes} from "./starlight-boxes.js";
 import {THEMES, SHAPES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, link, picture} from "./starlight-mine.js";
 
 const $ = id => document.getElementById(id);
+// A playable tree file (Save playable tree, starlight-keep.js) carries the tree, its maker's photos and their words,
+// and every file it needs by name.
+const KEPT = window.TreeKept || null;
+const file = path => window.TreeFiles?.[path] || path;
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
                hold:false, scattered:false, zoom:100, spin:18, density:8000, count:6, fireworks:25, turn:0,
-               shape:"classic", flakes:0, snowfall:0};   // the snow: the card maker's Small and Steady (starlight-snow.js)
+               shape:"classic", flakes:1, snowfall:0};   // the snow: the card maker's Medium and Steady (starlight-snow.js)
 // Gifts 1 to 6 hold the pictures made for the Gesture Tree (off the site since 2026-12-20) in its box colors
 // (captions as in workshop/starlight.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold this tree's own.
 const fromGestureTree = [
@@ -17,7 +21,7 @@ const fromGestureTree = [
   ["#3a6fb0", "A wreath on the door"],
   ["#a24a8f", "Stockings by the fire"],
   ["#efe6d2", "A cabin in the snow"],
-].map(([color, caption], i) => [color, caption, caption, "./tree/gift-" + (i+1) + ".webp"]);
+].map(([color, caption], i) => [color, caption, caption, file("./tree/gift-" + (i+1) + ".webp")]);
 const starlight = [
   ["#e72f42", "A long winter nap", "A kitten asleep on presents"],
   ["#159b8c", "A little world of snow", "A village in a snow globe"],
@@ -278,7 +282,7 @@ for (const group in CHOICES) for (const button of $(group).children) button.oncl
 $("reset").onclick = () => {
   theme("pine");
   choose("shapes", "classic");
-  choose("flakes", 0);
+  choose("flakes", 1);
   choose("snowfall", 0);
   state.angle = 0;
   for (const input of document.querySelectorAll("#controls input[type=range]")) {
@@ -297,19 +301,15 @@ const RANGES = ["count", "density", "fireworks", "spin", "zoom", "volume"];
 const usual = greetingFor(season());
 state.words = "";
 let restoring = true;
-// The code of the photos this browser sends with its link (PUT /api/tree/share, workshop/starlight.py), kept with the
-// settings; null while they stay here.
-let sending = /^[\w-]{16}$/.test(saved().photos || "") ? saved().photos : null;
 function myTree() {
-  const tree = {theme: state.theme, shape: state.shape, flakes: state.flakes, snowfall: state.snowfall, words: state.words,
-                photos: sending || undefined};
+  const tree = {theme: state.theme, shape: state.shape, flakes: state.flakes, snowfall: state.snowfall, words: state.words};
   for (const id of RANGES) tree[id] = $(id).valueAsNumber;
   tree.tune = Number($("tune").value);
   return tree;
 }
-// Any change is kept; a tree opened from someone's link becomes the visitor's own from then on.
+// Any change to your own tree is kept on this device; a tree sent to you is never kept over yours.
 function persist() {
-  if (restoring) return;
+  if (restoring || visiting) return;
   keep(myTree());
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 }
@@ -335,6 +335,7 @@ addEventListener("resize", fitTitle);
 document.fonts?.ready.then(fitTitle);
 $("words").onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("words").click(); } };
 $("words").onclick = () => {
+  if (visiting) return;
   $("greetText").value = state.words;
   $("greetText").placeholder = usual;
   $("greeting-box").showModal();
@@ -357,11 +358,37 @@ function openTree(tree) {
   setWords(tree.words || "");
   restoring = false;
 }
-openTree({...saved(), ...fromLink()});
+// A tree sent to you (the owner, 2026-12-20): its link (/for-you#…, or an older link with the tree in its #) or a
+// playable file shows that tree as its maker made it, with no Tree settings and no photo buttons, and Make your own
+// tree. Your own tree, kept on this device, stays as it was. See it as your friend shows your tree that way, with Back.
+const SENT = Boolean(KEPT) || /\/for-you\/?$/.test(location.pathname) || /^#(.*&)?c=/.test(location.hash);
+let visiting = false, previewing = false;
+function visit(on, preview = false) {
+  visiting = on;
+  previewing = on && preview;
+  $("night").classList.toggle("visiting", on);
+  $("night").classList.toggle("kept", Boolean(KEPT));
+  $("makeOwn").hidden = !on;
+  $("makeOwn").textContent = previewing ? "Back" : "Make your own tree";
+  $("words").tabIndex = on ? -1 : 0;
+  $("words").toggleAttribute("aria-haspopup", !on);
+  if (on) for (const name of ["role", "title"]) $("words").removeAttribute(name);
+  else { $("words").setAttribute("role", "button"); $("words").title = "Write your own greeting"; }
+  if (present.open) showPhoto();
+}
+$("makeOwn").onclick = () => {
+  if (previewing) {
+    visit(false);
+    return $("share").focus();
+  }
+  location.assign(KEPT ? "https://agentclassroom.dev/art/gesture-tree" : "https://agentclassroom.dev/art/gesture-tree");
+};
+openTree(KEPT ? KEPT.tree || {} : SENT ? fromLink() : saved());
+if (SENT) visit(true);
 addEventListener("hashchange", () => {
   if (!location.hash) return;
   openTree({theme: "pine", shape: "classic", count: 6, fireworks: FIREWORKS, ...fromLink()});
-  receive(fromLink().photos);
+  visit(true);
 });
 
 // The tree as a picture: the phone's share sheet takes the file, a laptop downloads it.
@@ -369,7 +396,7 @@ async function savePicture() {
   try {
     const blob = await picture($("night"), $("lights"), $("words"));
     const file = new File([blob], "gesture-tree.png", {type: "image/png"});
-    if (window.Share?.sys() && navigator.canShare?.({files: [file]})) {
+    if (touch && navigator.canShare?.({files: [file]})) {
       await navigator.share({files: [file], title: $("words").textContent});
       return;
     }
@@ -383,18 +410,95 @@ async function savePicture() {
     if (e?.name !== "AbortError") say("The picture couldn’t be made in this browser.");
   }
 }
-// One Share button: Send my photos too (when you have some), Save picture, then the link (Copy link and the posts on a
-// laptop, the sheet on a phone).
-const PHOTO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 8"/></svg>';
-let saveItem;
-function shareOptions() {
-  const mine = photos.filter(Boolean).length, more = [saveItem];
-  if (service?.on && mine) more.unshift(sending
-    ? {label: "Stop sending my photos", run: stopSending, icon: PHOTO_ICON}
-    : {label: mine === 1 ? "Send my photo too" : `Send my ${mine} photos too`, run: sendPhotos, icon: PHOTO_ICON});
-  // Short, as a sent Christmas card says it: the title, and the tree's own greeting (the owner, 2026-12-20).
-  return {url: link(myTree()), title: "A Christmas tree for you 🎄", more, text: $("words").textContent};
+// One Share button, as the card maker's (the owner, 2026-12-20): Share tree link, Save picture, Save playable tree
+// (a laptop's: a phone's files app shows a web page file without playing it) and See it as your friend. A tree sent to
+// you offers only Save picture, so the button saves it at once. No posts to social sites.
+const menu = $("shareMenu"), keepStatus = $("keepStatus");
+const items = () => [...menu.querySelectorAll("[role=menuitem]")].filter(b => !b.hidden);
+function closeMenu(focus) {
+  if (menu.hidden) return;
+  menu.hidden = true;
+  $("share").setAttribute("aria-expanded", "false");
+  if (focus) $("share").focus();
 }
+$("share").onclick = () => {
+  $("shareLink").hidden = $("seeFriend").hidden = visiting;
+  $("keepTree").hidden = visiting || touch;
+  const shown = items();
+  if (shown.length === 1) return shown[0].click();
+  if (!menu.hidden) return closeMenu(true);
+  keepStatus.textContent = "";
+  menu.hidden = false;
+  $("share").setAttribute("aria-expanded", "true");
+  shown.find(b => !b.disabled)?.focus();
+};
+// Close before an item runs, so what it opens hands focus back to Share; the link and the file say how it went here.
+menu.addEventListener("click", event => {
+  const item = event.target.closest("[role=menuitem]");
+  if (item && !["shareLink", "keepTree"].includes(item.id)) closeMenu(true);
+}, true);
+menu.addEventListener("keydown", event => {
+  const all = items().filter(b => !b.disabled), at = all.indexOf(document.activeElement);
+  const to = {ArrowDown: at+1, ArrowUp: at-1, Home: 0, End: all.length-1}[event.key];
+  if (to === undefined) return;
+  event.preventDefault();
+  all[(to+all.length)%all.length]?.focus();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !menu.hidden) { event.preventDefault(); event.stopPropagation(); closeMenu(true); }
+}, true);
+document.addEventListener("pointerdown", event => { if (!menu.hidden && !event.target.closest(".share-hold")) closeMenu(false); });
+addEventListener("resize", () => touch || closeMenu(false));
+const hasPhotos = () => photos.slice(0, giftCount()).some(Boolean);
+// Short, as a sent Christmas card says it: the title, and the tree's own greeting (the owner, 2026-12-20).
+$("shareLink").onclick = async () => {
+  const url = link(myTree()), data = {url, title: "A Christmas tree for you 🎄", text: $("words").textContent};
+  if (touch && navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+    closeMenu(true);
+    try { await navigator.share(data); }
+    catch (e) { if (e?.name !== "AbortError") say("Sharing didn’t open. Try Share tree link again."); }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    keepStatus.textContent = "Link copied. Paste it in a message to a friend." +
+      (hasPhotos() ? " Your photos stay here: Save playable tree carries them." : "");
+  } catch {
+    keepStatus.textContent = "Copy this link: " + url;
+  }
+};
+$("savePic").onclick = savePicture;
+// The playable tree: one web page file with the tree, your photos and their words, and all it needs, made here.
+$("keepTree").onclick = async () => {
+  const button = $("keepTree");
+  button.disabled = true;
+  keepStatus.textContent = "Making your playable tree…";
+  try {
+    const {playable} = await import("./starlight-keep.js");
+    const n = giftCount(), mine = photos.slice(0, n);
+    const blob = await playable({tree: myTree(), photos: mine, captions: captions.slice(0, n),
+                                 files: fromGestureTree.map(gift => gift[3])});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gesture-tree.html";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    keepStatus.textContent = mine.some(Boolean)
+      ? "Saved gesture-tree.html, with your photos. Send it to a friend to open in a browser."
+      : "Saved gesture-tree.html. Send it to a friend to open in a browser.";
+  } catch {
+    keepStatus.textContent = "Check your connection and try again.";
+  } finally {
+    button.disabled = false;
+  }
+};
+$("seeFriend").onclick = () => {
+  visit(true, true);
+  say(hasPhotos() ? "This is what your link shows. Your photos stay on this device." : "This is what your link shows.");
+};
+document.addEventListener("keydown", event => {
+  if (previewing && event.key === "Escape" && menu.hidden && !document.querySelector("dialog[open]")) $("makeOwn").click();
+});
 
 $("star").onclick = () => {
   state.wave = performance.now();
@@ -419,52 +523,49 @@ const FOR_PHOTO = "Merry Christmas";
 const captions = gifts.map((_,i) => {
   try { return clean(localStorage.getItem(captionKey(i))) || null; } catch { return null; }
 });
+// A playable file's photos and words (its maker's), shown while visiting; a link carries none.
+const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+const sent = gifts.map((_, i) => JPEG.test(KEPT?.photos?.[i] || "") ? KEPT.photos[i] : null);
+const sentWords = gifts.map((_, i) => clean(KEPT?.captions?.[i] || "") || null);
 let current = 0;
 function showPhoto(message) {
-  const pic = $("picture"), sent = received[current], photo = !sent && photos[current];
+  const pic = $("picture"), photo = visiting ? sent[current] : photos[current], mine = photo && !visiting;
   pic.replaceChildren();
   const [, , description, src] = surprises[current], sheet = current - fromGestureTree.length;
   pic.style.backgroundPosition = (sheet%3)*50 + "% " + Math.floor(sheet/3)*100 + "%";
-  pic.classList.toggle("sheet", !photo && !sent && !src);
-  pic.setAttribute("aria-label", photo ? "Your photo" : sent ? "A photo sent with this tree" : description);
-  if (photo || sent || src) {
+  pic.classList.toggle("sheet", !photo && !src);
+  pic.setAttribute("aria-label", photo ? "Your photo" : description);
+  if (photo || src) {
     const img = new Image();
     img.alt = "";
-    img.src = photo || sent?.src || src;
+    img.src = photo || src;
     pic.append(img);
   }
-  $("report").hidden = !sent;
-  $("report").disabled = false;
-  $("report").textContent = "Report this photo";
   const words = $("greeting");
-  words.textContent = photo ? captions[current] || FOR_PHOTO : sent ? sent.caption || FOR_PHOTO : surprises[current][1];
-  words.contentEditable = photo ? "plaintext-only" : "false";
-  if (photo && words.contentEditable !== "plaintext-only") words.contentEditable = "true";   // an older browser
-  words.toggleAttribute("data-yours", !!photo);
-  if (photo) {
+  words.textContent = photo ? (visiting ? sentWords : captions)[current] || FOR_PHOTO : surprises[current][1];
+  words.contentEditable = mine ? "plaintext-only" : "false";
+  if (mine && words.contentEditable !== "plaintext-only") words.contentEditable = "true";   // an older browser
+  words.toggleAttribute("data-yours", !!mine);
+  if (mine) {
     words.setAttribute("role", "textbox");
     words.setAttribute("aria-label", "Your caption");
     words.title = "Write your own caption";
   } else for (const name of ["role", "aria-label", "title"]) words.removeAttribute(name);
   $("photo").textContent = photo ? "Change photo" : "Add my photo";
-  $("photo").hidden = !!sent;
-  $("remove").hidden = !photo;
+  $("remove").hidden = !mine;
   $("photoStatus").textContent = message || "Gift " + (current+1) + " of " + giftCount() +
-    (photo ? " · Tap the words to write your own." : sent ? " · Sent with this tree." : " · Photos stay in this browser.");
+    (visiting ? "" : photo ? " · Tap the words to write your own." : " · Photos stay in this browser.");
 }
 function keepCaption(i, words) {
-  const before = captions[i];
   captions[i] = words && words !== FOR_PHOTO ? words : null;
-  if (captions[i] !== before) resend();
   try {
     if (captions[i]) localStorage.setItem(captionKey(i), captions[i]);
     else localStorage.removeItem(captionKey(i));
   } catch { /* lasts until a reload */ }
 }
 // Enter keeps the words, Escape puts the last ones back, and a caption is at most 40 letters, like the greeting.
-const mine = () => !received[current] && photos[current];
 $("greeting").addEventListener("keydown", event => {
-  if (!mine()) return;
+  if (!photos[current] || visiting) return;
   if (event.key === "Enter") { event.preventDefault(); event.target.blur(); }
   if (event.key === "Escape") {
     event.preventDefault();
@@ -480,7 +581,7 @@ $("greeting").addEventListener("input", event => {
   getSelection().collapseToEnd();
 });
 $("greeting").addEventListener("blur", event => {
-  if (!mine()) return;
+  if (!photos[current] || visiting) return;
   const words = clean(event.target.textContent);
   keepCaption(current, words);
   event.target.textContent = words || FOR_PHOTO;
@@ -505,8 +606,6 @@ $("photo").onclick = () => $("photoFile").click();
 function savePhoto(i, photo) {
   photos[i] = photo;
   if (!photo) keepCaption(i, null);
-  resend();
-  if (photo && !service) photoService();
   let note;
   try {
     if (photo) localStorage.setItem(photoKey(i),photo);
@@ -547,122 +646,6 @@ $("photoFile").onchange = async event => {
     adding(false);
   }
 };
-
-// Your photos can go with the link (the owner, 2026-12-20: "if user A log in our website, can we store these uploaded
-// pics so that user B can see them?"). Signed in, Send my photos too keeps a small copy of each, with its words, on
-// the site under a random code the link carries (workshop/starlight.py); a change goes out again, and Stop sending
-// takes them all away. Whoever opens the link sees them, with no account, and can report one.
-// Only the site can keep them: the Gesture Tree's own repo, which plays from plain files, has these blank and no Send.
-const PHOTO_API = "", SIGN_IN = "";
-let service = null, received = {}, receivedFrom = null, resendTimer;
-async function photoService() {
-  if (!PHOTO_API) return service = {on: false};
-  try {
-    const r = await fetch(PHOTO_API + "share");
-    service = r.ok ? await r.json() : {on: false};
-  } catch { service = {on: false}; }
-  return service;
-}
-if (photos.some(Boolean) || sending) photoService();
-const sendable = () => photos.map((jpeg, gift) => jpeg && {gift, jpeg, caption: captions[gift] || ""}).filter(Boolean);
-async function put() {
-  const r = await fetch(PHOTO_API + "share", {method: "PUT", headers: {"Content-Type": "application/json"},
-                                             body: JSON.stringify({photos: sendable()})});
-  if (!r.ok) throw Error(r.status);
-  return (await r.json()).code;
-}
-async function signIn() {
-  if (!window.SignInBox) await new Promise((done, failed) => {
-    const s = document.createElement("script");
-    s.src = SIGN_IN;
-    s.onload = done; s.onerror = failed;
-    document.head.append(s);
-  });
-  // Back here signed in, the photos go at once (?send=photos, below).
-  SignInBox.open({next: location.pathname + "?send=photos", email: !!service?.email,
-                  title: "Sign in to send your photos", back: "Send my photos"});
-}
-async function sendPhotos() {
-  if (service?.signin && !service.signed_in) return signIn().catch(() => say("Sign-in didn’t open. Try again."));
-  const n = sendable().length;
-  say(n === 1 ? "Sending your photo…" : `Sending your ${n} photos…`);
-  try {
-    sending = await put();
-    persist();
-    say(n === 1 ? "Your photo goes with the link now." : "Your photos go with the link now.");
-    if (window.Share) Share.press($("share"), shareOptions());
-  } catch (e) {
-    if (e.message === "401") { service.signed_in = false; return signIn(); }
-    say("Your photos didn’t send. Try again.");
-  }
-}
-async function stopSending(quiet) {
-  clearTimeout(resendTimer);
-  try {
-    const r = await fetch(PHOTO_API + "share", {method: "DELETE"});
-    if (!r.ok && r.status !== 401) throw Error();
-    sending = null;
-    persist();
-    if (quiet !== true) say("Your photos aren’t sent anymore: links show the tree’s own gifts.");
-  } catch { say("That didn’t go through. Try again."); }
-}
-// A new photo, a removed one or new words go out a moment later, so the link always shows what you see.
-function resend() {
-  if (!sending) return;
-  clearTimeout(resendTimer);
-  resendTimer = setTimeout(async () => {
-    if (!sendable().length) return stopSending(true);
-    try { sending = await put(); }
-    catch { say("Your change didn’t reach the photos you sent. Try again."); }
-  }, 800);
-}
-// Back from signing in to send them.
-if (new URLSearchParams(location.search).get("send") === "photos") {
-  history.replaceState(null, "", location.pathname + location.hash);
-  photoService().then(s => s.signed_in && sendable().length && sendPhotos());
-}
-
-// The photos sent with the link you opened.
-async function receive(code) {
-  received = {};
-  receivedFrom = code;
-  if (!code || code === sending || !PHOTO_API) return;
-  try {
-    const r = await fetch(PHOTO_API + "photos/" + code);
-    if (r.status === 404) return say("The photos sent with this tree aren’t shared anymore.");
-    if (!r.ok) return;
-    for (const g of (await r.json()).gifts) received[g.gift] = g;
-    if (present.open) showPhoto();
-  } catch { /* the tree's own gifts show */ }
-}
-receive(fromLink().photos);
-$("report").onclick = async () => {
-  const code = receivedFrom;
-  $("report").disabled = true;
-  try {
-    const r = await fetch(`${PHOTO_API}photos/${code}/report`, {method: "POST"});
-    if (!r.ok) throw Error();
-    $("report").textContent = "Reported. Thank you.";
-  } catch {
-    $("report").disabled = false;
-    $("photoStatus").textContent = "The report didn’t go through. Try again.";
-  }
-};
-
-// Set up once the photos are read, since the menu counts them.
-if (window.Share) {
-  saveItem = {label: "Save picture", run: savePicture,
-                icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/></svg>'};
-  Share.button($("share"), shareOptions);
-  // In full screen only the tree shows, so the menu goes into it
-  $("share").addEventListener("click", () => {
-    const pop = document.querySelector(".sh-pop");
-    if (document.fullscreenElement && pop) document.fullscreenElement.append(pop);
-  });
-} else {
-  label($("share"), "Save a picture of your tree");
-  $("share").onclick = savePicture;
-}
 
 // Apply stable poses only. A pinch acts once until the fingers separate.
 const pointer = $("pointer");

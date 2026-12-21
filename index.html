@@ -237,6 +237,7 @@ article td code { overflow-wrap: anywhere; }
 }
 .bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
 .bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
+@media (min-width: 960px) { .bl-art .bl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }  /* its three pieces in one row, no hole */
 .bl-tools .bl-open { margin: auto 0 0; padding-top: 16px; }  /* its open button at the card's foot */
 .bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }
@@ -640,129 +641,17 @@ article h2 { scroll-margin-top: 76px; }
   @view-transition { navigation: auto; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 }
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Gesture Tree", "url": "https://agentclassroom.dev/art/gesture-tree", "description": "Turn a sparkling Christmas tree, scatter its lights into stars and open six gifts. Play with touch, a mouse or optional hand gestures.", "isAccessibleForFree": true, "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://agentclassroom.dev/"}, {"@type": "ListItem", "position": 2, "name": "Art", "item": "https://agentclassroom.dev/art"}, {"@type": "ListItem", "position": 3, "name": "Gesture Tree", "item": "https://agentclassroom.dev/art/gesture-tree"}]}</script><link rel="stylesheet" href="./starlight.css"><link rel="modulepreload" href="./vendor/three.module.js"><script>// Share, on a blog post (by the byline and after the Try it card) and on a finished unit's end screen. A phone opens
-// its own share sheet, which holds every app it has. A laptop opens a menu of the certificate's set: Copy link, Post
-// on LinkedIn, Post on X, Post on Bluesky. Each is a plain link to that site's own share page, so no script of theirs
-// runs on ours, and a post shows its share picture there (web/og, scripts/make_og.py). The blog inlines this file
-// (seo.SHARE_JS); a unit page loads it (server.py). seo.share_links draws the same links for the post's end row.
-// A page may add its own items at the top (opt.more: [{icon, label, run}], the Gesture Tree's Save picture): then a
-// phone opens the menu too, with Share link… for its sheet.
-(() => {
-  if (window.Share) return;
-  const enc = encodeURIComponent;
-  // The phone's sheet only on a touch screen: a laptop's browser may have one too, but its menu is the better pick there
-  const sys = () => !!navigator.share && matchMedia("(pointer: coarse)").matches;
-  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-  const ICON = {
-    copy: svg("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"),
-    li: '<span class="sh-in" aria-hidden="true">in</span>', x: '<b class="sh-gl" aria-hidden="true">𝕏</b>',
-    bsky: '<span class="sh-gl" aria-hidden="true">🦋</span>',
-    sheet: svg("M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"),
-  };
-  // With words drafted (a finished unit), each post starts with them; a post's own link has only its title.
-  function links({ url, title, text }) {
-    const say = text || title;
-    return [
-      ["li", "Post on LinkedIn", text ? `https://www.linkedin.com/feed/?shareActive=true&text=${enc(`${text} ${url}`)}`
-        : `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
-      ["x", "Post on X", `https://x.com/intent/post?text=${enc(say)}&url=${enc(url)}`],
-      ["bsky", "Post on Bluesky", `https://bsky.app/intent/compose?text=${enc(`${say} ${url}`)}`],
-    ];
-  }
-  const css = document.createElement("style");
-  css.textContent = `
-.sh-pop { position: absolute; z-index: 60; min-width: 210px; padding: 6px; margin: 0; background: #fff; color: var(--ink, #1f1f27);
-  border: 2px solid var(--ink, #1f1f27); border-radius: 12px; box-shadow: 4px 4px 0 var(--ink, #1f1f27); box-sizing: border-box; }
-.sh-pop [role=menuitem] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 10px; border: 0;
-  border-radius: 8px; background: none; color: inherit; text-decoration: none; font: 600 15px/1.2 system-ui, sans-serif; text-align: left;
-  cursor: pointer; box-sizing: border-box; }
-.sh-pop [role=menuitem]:hover, .sh-pop [role=menuitem]:focus-visible { background: #eef7f4; outline: none; }
-.sh-pop [role=menuitem]:focus-visible { box-shadow: inset 0 0 0 2px var(--ink, #1f1f27); }
-.sh-pop svg { width: 16px; height: 16px; flex: none; }
-.sh-in { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 3px; background: #0a66c2; color: #fff;
-  font: 800 12px/1 system-ui, sans-serif; }
-.sh-gl { display: inline-block; width: 18px; flex: none; text-align: center; font-size: 16px; font-weight: 700; }
-.sh-pop .sh-ic { display: inline-grid; place-items: center; width: 18px; flex: none; }`;
-  document.head.append(css);
-
-  async function copy(url, el, done) {
-    const was = el.innerHTML;
-    try { await navigator.clipboard.writeText(url); el.innerHTML = `${ICON.copy}✓ Link copied`; }
-    catch { el.textContent = "Couldn't copy: the link is in the address bar"; }
-    setTimeout(() => { el.innerHTML = was; done?.(); }, 1400);
-  }
-
-  let open = null;  // { btn, pop }
-  function close(focus) {
-    if (!open) return;
-    const { btn, pop } = open; open = null;
-    pop.remove(); btn.setAttribute("aria-expanded", "false");
-    document.removeEventListener("pointerdown", outside, true);
-    if (focus) btn.focus();
-  }
-  function outside(e) { if (open && !open.pop.contains(e.target) && !open.btn.contains(e.target)) close(false); }
-
-  function menu(btn, opt) {
-    const pop = document.createElement("div");
-    pop.className = "sh-pop"; pop.setAttribute("role", "menu"); pop.setAttribute("aria-label", "Share");
-    const more = opt.more || [];
-    pop.innerHTML = more.map((m, i) => `<button type="button" role="menuitem" data-more="${i}"><span class="sh-ic">${m.icon}</span>${m.label}</button>`).join("")
-      + (sys() && more.length ? `<button type="button" role="menuitem" data-sheet><span class="sh-ic">${ICON.sheet}</span>Share link…</button>`
-      : `<button type="button" role="menuitem" data-copy><span class="sh-ic">${ICON.copy}</span>Copy link</button>`
-      + links(opt).map(([k, label, href]) => `<a role="menuitem" data-to="${k}" href="${href}" target="_blank" rel="noopener nofollow">${ICON[k]}${label}</a>`).join(""));
-    document.body.append(pop);
-    const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
-    // under the button, from its left edge, kept on screen; above it when there's no room below
-    const left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8));
-    const below = r.bottom + 8 + pop.offsetHeight < innerHeight || r.top < pop.offsetHeight + 16;
-    pop.style.left = `${left + scrollX}px`;
-    pop.style.top = `${(below ? r.bottom + 8 : r.top - 8 - pop.offsetHeight) + scrollY}px`;
-    const items = [...pop.querySelectorAll("[role=menuitem]")];
-    pop.addEventListener("keydown", (e) => {
-      const i = items.indexOf(document.activeElement);
-      if (e.key === "Escape") { e.preventDefault(); close(true); }
-      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
-      } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
-      else if (e.key === "Tab") close(false);
-    });
-    pop.querySelector("[data-copy]")?.addEventListener("click", (e) => copy(opt.url, e.currentTarget, () => close(true)));
-    pop.querySelector("[data-sheet]")?.addEventListener("click", () => { close(false); sheet(btn, opt); });
-    pop.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => { close(false); more[b.dataset.more].run(); }));
-    pop.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setTimeout(() => close(false))));
-    open = { btn, pop };
-    btn.setAttribute("aria-expanded", "true");
-    document.addEventListener("pointerdown", outside, true);
-    items[0].focus({ preventScroll: true });
-  }
-
-  // The phone's sheet; if it fails, the laptop's menu
-  async function sheet(btn, opt) {
-    try { await navigator.share({ title: opt.title, text: opt.text, url: opt.url }); }
-    catch (e) { if (e?.name !== "AbortError") menu(btn, { ...opt, more: [] }); }
-  }
-  // Press Share: the phone's sheet, else the menu (pressed again, the menu closes)
-  async function press(btn, opt) {
-    if (sys() && !opt.more?.length) return sheet(btn, opt);
-    if (open && open.btn === btn) { close(true); return; }
-    close(false); menu(btn, opt);
-  }
-  // A Share button: a menu on a laptop, the sheet on a phone (so it doesn't say it opens a menu there)
-  function button(btn, opt) {
-    const more = (typeof opt === "function" ? opt() : opt).more?.length;
-    if (sys() && !more) btn.removeAttribute("aria-haspopup"); else { btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); }
-    btn.addEventListener("click", () => press(btn, typeof opt === "function" ? opt() : opt));
-  }
-  addEventListener("resize", () => close(false));
-  window.Share = { sys, links, press, button, copy, close };
-})();
-</script></head><body>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Gesture Tree", "url": "https://agentclassroom.dev/art/gesture-tree", "description": "Turn a sparkling Christmas tree, scatter its lights into stars and open six gifts. Play with touch, a mouse or optional hand gestures.", "isAccessibleForFree": true, "applicationCategory": "EntertainmentApplication", "operatingSystem": "Any"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://agentclassroom.dev/"}, {"@type": "ListItem", "position": 2, "name": "Art", "item": "https://agentclassroom.dev/art"}, {"@type": "ListItem", "position": 3, "name": "Gesture Tree", "item": "https://agentclassroom.dev/art/gesture-tree"}]}</script><link rel="stylesheet" href="./starlight.css"><link rel="modulepreload" href="./vendor/three.module.js"></head><body>
 <main id="night" data-theme="pine" aria-label="Gesture Tree">
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <defs>
       <path id="cross" d="M6 6l12 12M6 18 18 6"/>
       <path id="back" d="m15 5-7 7 7 7"/>
       <path id="spark" d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM18 1v7m-3.5-3.5h7M20 17v5m-2.5-2.5h5"/>
+      <g id="i-link"><path d="m8 16 8-8M9 8l4-4a5 5 0 0 1 7 7l-4 4M15 16l-4 4a5 5 0 0 1-7-7l4-4"/></g>
+      <g id="i-save"><path d="M12 2v13m-6-6 6 6 6-6M3 15v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5"/></g>
+      <g id="i-book"><path d="M12 6Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2v14"/></g>
+      <g id="i-eye"><path d="M1 12Q12 -5 23 12Q12 29 1 12Z"/><circle cx="12" cy="12" r="3.5"/></g>
       <path id="hand" d="M6 13V6a1.55 1.55 0 0 1 3.1 0v5-8a1.55 1.55 0 0 1 3.1 0v8-7a1.55 1.55 0 0 1 3.1 0v7-4a1.55 1.55 0 0 1 3.1 0v8c0 10-10 9-13 4L1.6 13q-.9-3.6 2.2-2Z"/>
       <linearGradient id="foil"><stop stop-color="#b6641a"/><stop offset=".27" stop-color="#ffd571"/><stop offset=".5" stop-color="#fffac7"/><stop offset=".74" stop-color="#f9b640"/><stop offset="1" stop-color="#a95810"/></linearGradient>
       <linearGradient id="paper" x2=".3" y2="1"><stop stop-color="white" stop-opacity=".5"/><stop offset=".5" stop-opacity="0"/><stop offset="1" stop-opacity=".3"/></linearGradient>
@@ -796,15 +685,27 @@ article h2 { scroll-margin-top: 76px; }
   </div>
   <div class="top">
     <a href="https://agentclassroom.dev/art" class="pill"><svg viewBox="0 0 24 24"><use href="#back"/></svg>Art</a>
+    <!-- A tree sent to you (its link, or a playable file): Make your own tree; See it as your friend: Back. -->
+    <button class="pill gold" id="makeOwn" hidden>Make your own tree</button>
     <button class="round" id="music" title="Play music" aria-label="Play music" aria-pressed="false">
       <svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9 20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
     </button>
     <button class="round" id="pause" title="Pause motion" aria-label="Pause motion">
       <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/><path d="M7 4v16l13-8Z" fill="currentColor"/></svg>
     </button>
-    <button class="round" id="share" title="Share or save your tree" aria-label="Share or save your tree">
-      <svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/></svg>
-    </button>
+    <!-- One Share button holds everything to send or keep, as the card maker's does (the owner, 2026-12-20). -->
+    <div class="share-hold">
+      <button class="round" id="share" title="Share or save your tree" aria-label="Share or save your tree" aria-haspopup="menu" aria-expanded="false" aria-controls="shareMenu">
+        <svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/></svg>
+      </button>
+      <div id="shareMenu" role="menu" aria-labelledby="share" hidden>
+        <button id="shareLink" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-link"/></svg><span>Share tree link</span></button>
+        <button id="savePic" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-save"/></svg><span>Save picture</span></button>
+        <button id="keepTree" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-book"/></svg><span>Save playable tree</span></button>
+        <button id="seeFriend" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-eye"/></svg><span>See it as your friend</span></button>
+        <p id="keepStatus" role="status"></p>
+      </div>
+    </div>
     <button class="round" id="settings" title="Tree settings" aria-label="Tree settings" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
     </button>
@@ -850,7 +751,7 @@ article h2 { scroll-margin-top: 76px; }
     <label>Lights<input id="density" type="range" min="2000" max="12000" step="500" value="8000"></label>
     <p class="group" id="flakesLabel">Snowflakes</p>
     <div id="flakes" class="chips" role="group" aria-labelledby="flakesLabel">
-      <button data-flakes="3" aria-pressed="false">Tiny</button><button data-flakes="0" aria-pressed="true">Small</button><button data-flakes="1" aria-pressed="false">Medium</button><button data-flakes="2" aria-pressed="false">Large</button><button data-flakes="4" aria-pressed="false">Huge</button>
+      <button data-flakes="3" aria-pressed="false">Tiny</button><button data-flakes="0" aria-pressed="false">Small</button><button data-flakes="1" aria-pressed="true">Medium</button><button data-flakes="2" aria-pressed="false">Large</button><button data-flakes="4" aria-pressed="false">Huge</button>
     </div>
     <p class="group" id="snowLabel">Snowfall</p>
     <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
@@ -867,7 +768,7 @@ article h2 { scroll-margin-top: 76px; }
       <input type="file" accept="audio/*" id="audioFile" hidden>
     </div>
     <div class="track"><span id="track">Music box</span><button id="revert" hidden>Use music box</button></div>
-    <p>Use the arrow keys to turn the tree and + or − to zoom. Tab through gifts and press Enter to open one.</p>
+    <p class="hint"><span class="keys">Use the arrow keys to turn the tree and + or − to zoom. Tab through gifts and press Enter to open one.</span><span class="touch">Drag to turn the tree and pinch to zoom. Tap a gift to open it.</span></p>
     <button id="reset">Reset settings</button>
   </dialog>
   <dialog id="greeting-box" aria-labelledby="greetTitle">
@@ -904,7 +805,6 @@ article h2 { scroll-margin-top: 76px; }
       <button id="next" class="round" aria-label="Next gift"><svg viewBox="0 0 24 24"><use href="#back"/></svg></button>
     </div>
     <button id="remove" hidden>Remove photo</button>
-    <button id="report" hidden>Report this photo</button>
     <p id="photoStatus" role="status">Photos stay in this browser.</p>
   </dialog>
   <noscript>Enable JavaScript to play with the Gesture Tree.</noscript>

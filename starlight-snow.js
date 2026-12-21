@@ -1,7 +1,7 @@
 // The card maker's snow (web/tools/card-art.js and card.css), drawn on the tree's canvas so a saved picture keeps it
 // (the owner, 2026-12-20: "leverage the snowfall size and amount from card maker"). The same crystals, powder,
 // sizes, amounts and paces; tests/test_starlight.py checks they still match the card maker's. Only Blizzard brings
-// the wind, so Small and Steady, the start, fall nearly straight down.
+// the wind, so Medium and Steady, the start (the owner, 2026-12-20), fall nearly straight down.
 
 // In the card maker's link order: Small, Medium, Large, Tiny, Huge and Steady, Light, Blizzard, Heavy.
 export const SIZES = [.6,1.3,3,.3,7];
