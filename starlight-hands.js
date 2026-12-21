@@ -27,7 +27,9 @@ export function gesture(result) {   // exported so a browser test can feed it a 
   if (kind !== "fist" && distance(4, 8) < 0.36 * distance(5, 17) && distance(0, 8) > distance(0, 5)) {
     kind = "pinch";
   }
-  return [kind || "none", clamp(1 - tip.x), clamp(tip.y)];
+  // The hand's 21 joints, x and y from 0 to 1, mirrored as the preview is: the page draws them over the video.
+  const joints = result.landmarks[0].flatMap(p => [clamp(1 - p.x), clamp(p.y)]);
+  return [kind || "none", clamp(1 - tip.x), clamp(tip.y), joints];
 }
 
 async function listen() {

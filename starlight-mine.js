@@ -42,7 +42,16 @@ export const FIREWORKS = 25;
 const MORE = [["n", "flakes", 1, v => [0, 1, 2, 3, 4].includes(v)], ["w", "snowfall", 0, v => [-1, 0, 1, 2, 3].includes(v)],
               ["t", "tune", -1, v => Number.isInteger(v) && v >= -1 && v < 40],
               ["l", "density", 8000, v => v >= 2000 && v <= 12000 && v % 500 === 0],
-              ["r", "spin", 18, v => Number.isInteger(v) && v >= 0 && v <= 100], ["z", "zoom", 100, v => Number.isInteger(v) && v >= 65 && v <= 125]];
+              ["r", "spin", 18, v => Number.isInteger(v) && v >= 0 && v <= 100], ["z", "zoom", 100, v => Number.isInteger(v) && v >= 65 && v <= 125],
+              // from WrapPlay's tree (the owner, 2026-12-21): the ornaments, the scene's style, the photos, the effects
+              ...[["b", "baubles", 50], ["k", "canes", 0], ["o", "stockings", 0], ["j", "ginger", 0], ["x", "snowflakes", 0]]
+                .map(([k, key, usual]) => [k, key, usual, v => Number.isInteger(v) && v >= 0 && v <= 100]),
+              ["d", "backdrop", 0, v => [0, 1, 2, 3].includes(v)], ["h", "ring", 0, v => [0, 1].includes(v)],
+              ["p", "frame", 0, v => [0, 1].includes(v)], ["e", "meteors", 0, v => [0, 1].includes(v)],
+              ["y", "countdown", 1, v => [0, 1].includes(v)]];
+// Your own light colors, as six hex digits ("" is the colors' own).
+const COLORS = [["a", "lightMain"], ["u", "lightAccent"]];
+export const hex = v => /^#[0-9a-f]{6}$/.test(String(v)) ? String(v) : "";
 export function fromLink(hash = location.hash) {
   const q = new URLSearchParams(hash.replace(/^#/, "")), out = {};
   if (THEMES.includes(q.get("c"))) out.theme = q.get("c");
@@ -54,6 +63,7 @@ export function fromLink(hash = location.hash) {
   const m = clean(q.get("m"));
   if (m) out.words = m;
   for (const [k, key, , ok] of MORE) if (q.has(k) && q.get(k) !== "" && ok(Number(q.get(k)))) out[key] = Number(q.get(k));
+  for (const [k, key] of COLORS) if (hex("#" + q.get(k))) out[key] = "#" + q.get(k);
   return out;
 }
 export function link(tree) {
@@ -62,6 +72,7 @@ export function link(tree) {
   if (tree.fireworks !== undefined && tree.fireworks !== FIREWORKS) q.set("f", String(tree.fireworks));
   if (tree.words) q.set("m", tree.words);
   for (const [k, key, usual] of MORE) if (Number.isFinite(tree[key]) && tree[key] !== usual) q.set(k, String(tree[key]));
+  for (const [k, key] of COLORS) if (hex(tree[key])) q.set(k, tree[key].slice(1));
   // A tree sent to someone opens at /for-you, so its preview in a chat says it's for them (workshop/starlight.py).
   return location.origin + location.pathname.replace(/\/for-you\/?$/, "") + "/for-you#" + q;
 }

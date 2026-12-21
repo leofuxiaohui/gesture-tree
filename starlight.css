@@ -173,6 +173,7 @@ body { background: #020c1d; color: #fffbef; }
 #night #present #remove { margin-top: 12px; }
 #monitor { position: absolute; left: var(--pad); top: 17%; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: #00182acc; overflow: hidden; pointer-events: none; width: clamp(100px,15vw,210px); font-size: 14px; }
 #monitor video { transform: scaleX(-1); width: 100%; display: block; }
+#bones { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
 #pose { display: block; padding: 7px; }
 #night #camera[aria-pressed=true] { background: #732831; border-color: #ff9f99; }
 #pointer { transition: left .05s linear, top .05s linear; position: absolute; border-radius: 50%; width: 28px; height: 28px; border: 2px solid white; box-shadow: 0 0 8px #fece74; background: conic-gradient(#ffe09b var(--progress,0%),#0004 0); pointer-events: none; transform: translate(-50%,-50%); }
@@ -199,7 +200,8 @@ body { background: #020c1d; color: #fffbef; }
   /* A phone's sheet keeps one height; a tab scrolls inside it, and Reset stays at its foot. */
   #night #controls[open] { display: flex; flex-direction: column; height: 62dvh; overflow: hidden; }
   #night #controls[open] > * { flex: none; }
-  #night #controls .panes { display: block; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #night #controls .panes { display: block; flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+  #night #effects { grid-template-columns: repeat(2, 1fr); }
   #night #controls .pane[hidden] { display: none; }
   #night #controls .tabs { margin-bottom: 10px; }
   #night #controls .foot { margin-top: 8px; }
@@ -287,3 +289,110 @@ body { background: #020c1d; color: #fffbef; }
 #controls .hint .touch { display: none; }
 @media (hover: none) and (pointer: coarse) { #controls .hint .keys { display: none; } #controls .hint .touch { display: inline; } }
 @media (max-height: 570px) and (orientation: landscape) { #night .top #makeOwn { width: auto; padding: 0 14px; font-size: 14px; } }
+
+/* ---- From WrapPlay's tree (the owner, 2026-12-21: "build all 8 ... countdown move to left side ... special effects ...
+   rotation more flexible ... different style with background and themes") ---- */
+/* Words under the top buttons; a short landscape phone has no room for them. */
+#night .top .round { position: relative; }
+#night .top .cap { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 11.5px; font-weight: 600; line-height: 1;
+  white-space: nowrap; color: #eaf3ff; text-shadow: 0 1px 3px #000, 0 0 8px #021633; pointer-events: none; }
+@media (max-height: 570px) and (orientation: landscape) { #night .top .cap { display: none; } }
+/* The countdown, on the left under Art */
+#countdown { position: absolute; left: max(var(--pad), env(safe-area-inset-left)); top: calc(var(--pad) * .8 + env(safe-area-inset-top) + 58px); z-index: 2;
+  pointer-events: none; color: #fff7e2; text-shadow: 0 1px 4px #000a; transition: opacity .6s; }
+#countdown p { margin: 0 0 6px; font-size: 13px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--cream); }
+#countdown .units { display: flex; gap: 6px; }
+#countdown .units span { display: grid; justify-items: center; min-width: 50px; padding: 6px 4px 5px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#countdown b { font: 700 22px/1.05 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#countdown i { font-style: normal; font-size: 11px; color: #c3d6e6; }
+#night.only #countdown { opacity: 0; }
+#monitor { top: max(17%, 178px); }
+#cdShort { display: none; font: 700 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+@media (max-width: 980px), (max-aspect-ratio: 11/10) {
+  #countdown { top: calc(max(15px, env(safe-area-inset-top)) + 50px); line-height: 1.15; }
+  #countdown p { margin: 0; font-size: 10.5px; }
+  #countdown .units { display: none; }
+  #cdShort { display: block; }
+  /* the title steps down under the countdown */
+  #night:has(#countdown:not([hidden])) h1 { top: max(102px, 12%); }
+}
+@media (max-aspect-ratio: 9/10) { #monitor { top: max(20%, 150px); } }
+@media (max-height: 570px) and (orientation: landscape) { #countdown { top: 52px; } }
+/* The camera's chip: Tracking while it sees a hand; Hide video leaves the lines on a dark preview */
+#tracking { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 6px; border-radius: 99px;
+  background: #001a2ccc; font-size: 11px; font-weight: 650; line-height: 1.4; }
+#tracking::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #8193a5; }
+#tracking[data-on=true]::before { background: #3ee08f; box-shadow: 0 0 6px #3ee08f; }
+#monitor.novideo video { opacity: 0; }
+#monitor.novideo { background: #00121f; }
+#night #hideVideo { display: block; width: 100%; min-height: 32px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--cream); pointer-events: auto; }
+#night #hideVideo[aria-pressed=true] { background: #ffe6a81c; }
+@media (max-aspect-ratio: 9/10) { #tracking { top: 3px; left: 3px; font-size: 9.5px; padding: 1px 5px; } #night #hideVideo { font-size: 10.5px; min-height: 30px; } }
+/* Four tabs now */
+#controls .tabs { grid-template-columns: repeat(4,1fr); }
+#night #controls .tabs button { font-size: 13.5px; }
+/* Ornaments: the two light colors and the theme's again */
+#night #controls .tints { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+#night #controls .tints label { gap: 7px; }
+#night #controls .tints input { width: 40px; min-height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: none; }
+#night #controls #lightReset { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; color: var(--cream); padding: 5px; font-size: 14px; }
+/* Scene styles: a small picture of each sky */
+#night #backdrops { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 8px; }
+#night #backdrops button { border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; line-height: 1.2; padding: 5px 3px 6px; }
+#backdrops i { display: block; height: 30px; border-radius: 7px; margin-bottom: 5px; background: center / cover url(site/art/starlight-sky.webp); }
+#backdrops [data-backdrop="1"] i { background: radial-gradient(circle at 50% 40%, #ff8cc8, #a3236c 45%, #2b0628); }
+#backdrops [data-backdrop="2"] i { background: radial-gradient(circle at 35% 35%, #c58cff, #5a2aa8 45%, #12052a); }
+#backdrops [data-backdrop="3"] i { background: linear-gradient(170deg, #64ffc0 0 12%, #1f6f86 35%, #07122a 70%), #07122a; }
+#night #backdrops [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); border-color: var(--cream); }
+/* Effects: two switches and two to play once, in a row of four (two by two on a phone) */
+#night #effects { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+#night #effects button { font-size: 12.5px; line-height: 1.15; padding: 2px 3px; }
+#night #effects :is(#sleigh, #shower) { border-style: dashed; }
+/* A tab taller than a short laptop's panel scrolls inside it, under the tabs; the panel itself never does. */
+#controls .panes { max-height: calc(93dvh - 272px); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 600px) { #night #backdrops i { height: 20px; } #night #backdrops button { font-size: 12px; } }
+/* The skies */
+#night[data-backdrop="1"]::before { filter: none; mask-image: none; -webkit-mask-image: none;
+  background: radial-gradient(ellipse 60% 45% at 50% 42%, #ff6fb466, transparent 70%),
+              conic-gradient(from 210deg at 50% 46%, #3a0a2e, #9c2463, #2b0628, #b8407c, #4a0c38, #8c1f5a, #3a0a2e),
+              #1a0418; }
+#night[data-backdrop="1"]::after { background: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 30%, #14021299 80%), linear-gradient(transparent 70%, #12021ccc); }
+#night[data-backdrop="2"]::before { filter: none; mask-image: none; -webkit-mask-image: none;
+  background: radial-gradient(circle at 28% 30%, #8d47e066, transparent 38%), radial-gradient(circle at 72% 62%, #c455d755, transparent 42%),
+              radial-gradient(ellipse 80% 50% at 50% 100%, #5b2a9a88, transparent 70%), radial-gradient(circle at 60% 20%, #3d6be033, transparent 35%), #10042a; }
+#night[data-backdrop="3"]::before { filter: none; mask-image: none; -webkit-mask-image: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V190l90-60 70 40 120-110 110 90 80-50 140 120 100-80 90 50 130-120 120 100 70-40 80 60V300Z' fill='%23061227'/%3E%3Cpath d='M0 300V230l140-50 120 40 160-70 140 60 120-40 170 70 140-50 120 30 90-20V300Z' fill='%23030a18'/%3E%3C/svg%3E") bottom / 100% 34% no-repeat,
+              radial-gradient(ellipse 55% 22% at 30% 22%, #48f5b066, transparent 70%), radial-gradient(ellipse 45% 18% at 68% 16%, #3fd6ff55, transparent 70%),
+              radial-gradient(ellipse 70% 30% at 52% 30%, #7c5cff33, transparent 70%), linear-gradient(#020818, #0a2540 60%, #0f3550); }
+/* Celebrate: the buttons step aside; the photos go round the middle; ✕ stops it */
+#night.showing :is(.top, .bottom, #countdown, h1) { opacity: 0; pointer-events: none; }
+#night h1 { transition: opacity .6s; }
+#show { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+#night #stopShow { position: absolute; top: calc(var(--pad) * .8 + env(safe-area-inset-top)); right: max(var(--pad), env(safe-area-inset-right)); pointer-events: auto; }
+#ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: opacity .5s; }
+#ring.gone { opacity: 0; }
+#ring .snap { position: absolute; width: clamp(64px, 9vw, 120px); padding: 5px 5px 14px; background: #fbf7ec; border-radius: 3px; box-shadow: 0 8px 22px #0009;
+  transform: rotate(calc(var(--a) * 1turn)) translateY(calc(-1 * min(34vw, 36vh))) rotate(calc(var(--a) * -1turn)); translate: -50% -50%; }
+#ring .snap img, #ring .snap span { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #efe6cf center / cover; }
+@media (prefers-reduced-motion: no-preference) {
+  #ring:not(.gone) { animation: round 9s linear infinite; }
+  #ring:not(.gone) .snap { animation: upright 9s linear infinite; }
+  @keyframes round { to { rotate: 1turn; } }
+  @keyframes upright { to { rotate: -1turn; } }
+}
+/* Photos from a phone */
+#night #fromPhone { margin-top: 10px; text-decoration: underline; text-underline-offset: 3px; color: var(--cream); padding: 5px; }
+#phoneDrop[hidden] { display: none; }
+#phoneDrop { display: flex; align-items: center; gap: 14px; margin: 12px auto 0; padding: 12px; border-radius: 18px; background: #081e33f5;
+  border: 1px solid var(--line); max-width: 360px; text-align: left; }
+#qr { flex: none; width: 132px; height: 132px; padding: 6px; background: #fff; border-radius: 10px; }
+/* the code's own lines, not the page's icon style */
+#night #qr svg { width: 100%; height: 100%; display: block; fill: none; stroke-width: 1; stroke-linecap: butt; }
+#night #phoneDrop p { margin: 0 0 6px; }
+#night #dropDone { text-decoration: underline; text-underline-offset: 3px; color: var(--cream); padding: 5px 0; }
+#night.visiting #fromPhone, #night.kept #fromPhone { display: none; }
+/* Polaroid frames: the canvas draws the cards, so the parcels stay hidden even where the boxes didn't load */
+#gifts.cards .gift svg { visibility: hidden; }
+/* A phone fits three pills along the bottom by leaving out their icons */
+@media (max-width: 460px) { #night .bottom .pill svg { display: none; } #night .bottom .actions { gap: 6px; } }

@@ -120,11 +120,11 @@ export async function boxes(colors) {
     hang.position.y = hook; box.position.y = -hook; hang.add(box);
     hang.visible = false;
     scene.add(hang);
-    return {box, hang, wrap, ribbon};
+    return {box, hang, wrap, ribbon, string};
   });
 
   let tile = 0;
-  // places: one per gift, {shown, scale, size, lift, turn, swing, shade} (size in CSS pixels per unit at scale 1).
+  // places: one per gift, {shown, scale, size, lift, turn, swing, shade, and tip, roll and loose as it flies} (size in CSS pixels per unit at scale 1).
   // Returns where each box's picture is in the atlas, in device pixels, and how big to paint it, in CSS pixels.
   return function draw(places, ratio) {
     const largest = Math.max(1, ...places.map(p => p.shown ? 2 * E * p.size * p.scale * p.lift : 0));
@@ -143,8 +143,9 @@ export async function boxes(colors) {
       if (!b || !p.shown || p.scale <= .01) return null;
       const col = i % COLS, row = Math.floor(i / COLS);
       b.hang.visible = true;
-      b.box.rotation.set(.3, p.turn, 0, "ZXY");   // turn with the tree and lean to show the lid
+      b.box.rotation.set(.3 + (p.tip || 0), p.turn, p.roll || 0, "ZXY");   // turn with the tree and lean to show the lid
       b.hang.rotation.z = p.swing;                 // and swing a little on the string
+      b.string.visible = !p.loose;                 // a scattered gift tumbles free, its string left on the tree
       b.wrap.color.setScalar(p.shade);
       b.ribbon.envMapIntensity = p.shade;
       renderer.setViewport(col * tile, (ROWS - 1 - row) * tile, tile, tile);

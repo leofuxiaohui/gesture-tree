@@ -1,8 +1,9 @@
-import {scene} from "./starlight-scene.js";
+import {scene, palettes} from "./starlight-scene.js";
+import {show} from "./starlight-show.js";
 import {music, SONGS} from "./starlight-music.js";
 import {handControls} from "./starlight-hands.js";
 import {boxes} from "./starlight-boxes.js";
-import {THEMES, SHAPES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, link, picture, shorten, shortNow} from "./starlight-mine.js";
+import {THEMES, SHAPES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, link, picture, shorten, shortNow, hex} from "./starlight-mine.js";
 
 const $ = id => document.getElementById(id);
 // A playable tree file (Save playable tree, starlight-keep.js) carries the tree, its maker's photos and their words,
@@ -10,8 +11,12 @@ const $ = id => document.getElementById(id);
 const KEPT = window.TreeKept || null;
 const file = path => window.TreeFiles?.[path] || path;
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
-               hold:false, scattered:false, zoom:100, spin:18, density:8000, count:6, fireworks:25, turn:0,
-               shape:"classic", flakes:1, snowfall:0};   // the snow: the card maker's Medium and Steady (starlight-snow.js)
+               hold:false, scattered:false, zoom:100, spin:18, density:8000, count:6, fireworks:25, turn:0, tilt:0,
+               shape:"classic", flakes:1, snowfall:0,   // the snow: the card maker's Medium and Steady (starlight-snow.js)
+               // From WrapPlay's tree (the owner, 2026-12-21): the ornaments (0 to 100; baubles 50 is the usual 68), the
+               // scene's style, the photos circling and their frames, shooting stars, the countdown, your light colors.
+               baubles:50, canes:0, stockings:0, ginger:0, snowflakes:0, backdrop:0, ring:0, frame:0, meteors:0, countdown:1,
+               lightMain:"", lightAccent:"", form:null, level:false};
 // Gifts 1 to 6 hold the pictures made for the Gesture Tree (off the site since 2026-12-20) in its box colors
 // (captions as in workshop/starlight.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold this tree's own.
 const fromGestureTree = [
@@ -43,6 +48,7 @@ const gifts = surprises.map(([color], i) => {
 });
 let drawBoxes;
 const redraw = scene($("lights"), gifts, state, (places, ratio) => drawBoxes?.(places, ratio), $("star"));
+window.__tree = {state, redraw};   // for the UATs (scripts/uat/gesture_tree_wrapplay.py)
 const giftCount = () => state.count;
 function countGifts() {
   gifts.forEach((el,i) => el.setAttribute("aria-label","Open gift " + (i+1) + " of " + giftCount()));
@@ -68,6 +74,26 @@ function say(text) {
   $("notice").textContent = text;
   messageTimer = setTimeout(() => $("notice").textContent = "", 5000);
 }
+// The countdown on the left (Snow & sky, Countdown): to Christmas from 1 December, then to the New Year from Christmas
+// Day; it hides on 1 January and the rest of the year. Days, hours, minutes and seconds, each second.
+let countTimer;
+function tick() {
+  clearTimeout(countTimer);
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const to = m !== 11 ? null : now < new Date(y, 11, 25) ? [new Date(y, 11, 25), "Christmas in"] : [new Date(y + 1, 0, 1), "New Year in"];
+  $("countdown").hidden = !to || !state.countdown;
+  if (!to || !state.countdown) return;
+  const left = Math.max(0, Math.floor((to[0] - now)/1000));
+  const [d, h, min, sec] = [Math.floor(left/86400), Math.floor(left/3600)%24, Math.floor(left/60)%60, left%60];
+  const two = n => String(n).padStart(2, "0");
+  $("countTo").textContent = to[1];
+  $("cdDays").textContent = d; $("cdHours").textContent = two(h); $("cdMinutes").textContent = two(min); $("cdSeconds").textContent = two(sec);
+  $("cdShort").textContent = d + "d " + two(h) + ":" + two(min) + ":" + two(sec);
+  $("countdown").setAttribute("aria-label", to[1] + " " + d + " days, " + h + " hours and " + min + " minutes");
+  countTimer = setTimeout(tick, 1000 - now.getMilliseconds() + 5);
+}
+// Polaroid frames (Ornaments, Frame) need each gift's picture, made once the photos are read.
+let framesReady = false;
 function label(button, text) {
   button.title = text;
   button.setAttribute("aria-label", text);
@@ -80,17 +106,24 @@ function scatter(out) {
     aim(null);
     if (!pointers.size) state.hold = false;
   }
-  $("gifts").inert = out;
+  // Scattered, the gifts fly with the stars and still open: tap one, or pinch, and pinch again for the next (the owner,
+  // 2026-12-21, from WrapPlay: flip through the photos by hand while the stars are out).
   $("scatter").querySelector("span").textContent = out ? "Gather stars" : "Scatter stars";
-  $("hint").innerHTML = out ? "Drag to turn <span>✦</span> Gather to open gifts" : "Drag to turn <span>✦</span> Tap a gift to open it";
+  hint();
   redraw();
 }
 $("scatter").onclick = () => scatter(!state.scattered);
+function hint() {
+  $("hint").innerHTML = state.scattered
+    ? (usingCamera ? "Swipe to spin <span>✦</span> Pinch for a photo <span>✦</span> Fist to gather" : "Drag to spin <span>✦</span> Tap a gift to open it")
+    : "Drag to turn <span>✦</span> Hold to scatter <span>✦</span> Tap a gift";
+}
 
 function pause(value) {
   state.paused = value;
   $("pause").setAttribute("aria-pressed", value);
   label($("pause"), value ? "Resume motion" : "Pause motion");
+  $("pause").querySelector(".cap").textContent = value ? "Play" : "Pause";
   redraw();
 }
 pause(state.paused);
@@ -151,6 +184,7 @@ $("expand").onclick = async () => {
 };
 document.onfullscreenchange = () => {
   label($("expand"), document.fullscreenElement ? "Exit full screen" : "Full screen");
+  $("expand").querySelector(".cap").textContent = document.fullscreenElement ? "Exit" : "Expand";
   if (!document.fullscreenElement && treeOnly) only(false);
 };
 
@@ -190,12 +224,29 @@ const distance = () => {
   const [a,b] = pointers.values();
   return Math.max(1, Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
 };
+// Hold the sky still for 0.4 s and the stars scatter; let go and they gather (the owner, 2026-12-21, from WrapPlay:
+// "build all 8"). A drag that starts before then turns the tree, as always; one that starts after spins the stars.
+let holdTimer, heldOut = false, flick = 0, flickAt = 0;
+const sky = target => target === $("lights") || target === $("gifts");
 stage.onpointerdown = event => {
   if (event.button !== 0) return;
   event.target.setPointerCapture(event.pointerId);
   if (!pointers.size) dragged = false;
   pointers.set(event.pointerId, event);
   state.hold = true;
+  state.coast = false;
+  state.turn = 0;
+  flick = 0;
+  clearTimeout(holdTimer);
+  if (pointers.size === 1 && sky(event.target) && !state.scattered && !celebration.on) {
+    const x = event.clientX, y = event.clientY;
+    holdTimer = setTimeout(() => {
+      const now = pointers.get(event.pointerId);
+      if (!now || dragged || Math.hypot(now.clientX - x, now.clientY - y) > 8) return;
+      heldOut = dragged = true;
+      scatter(true);
+    }, 400);
+  }
 };
 stage.onpointermove = event => {
   const old = pointers.get(event.pointerId);
@@ -205,9 +256,19 @@ stage.onpointermove = event => {
     pointers.set(event.pointerId,event);
     zoom(state.zoom * distance() / before);
   } else {
-    const dx = event.clientX-old.clientX;
-    if (!dragged && Math.abs(dx) < 4) return;
-    state.angle += dx * 5 / Math.min(stage.clientWidth,650);
+    const dx = event.clientX-old.clientX, dy = event.clientY-old.clientY;
+    if (!dragged && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+    clearTimeout(holdTimer);
+    const turn = dx * 5 / Math.min(stage.clientWidth,650), dt = Math.max(.008, (event.timeStamp - old.timeStamp)/1000);
+    state.angle += turn;
+    // Up and down tip the tree to show it from above or below (the owner, 2026-12-20: "users can rotate 360
+    // degree"), from nearly overhead to a little below, and it stays where it's left, as WrapPlay's does (the owner,
+    // 2026-12-21: "make the rotation to more flexible like wrapplay"); a double tap or Home sets it level.
+    state.tilt = Math.max(-.45, Math.min(1.15, state.tilt + dy * 2.4 / Math.min(stage.clientHeight,650)));
+    state.level = false;
+    // the speed of the last moves, so a flick keeps the tree turning when let go
+    flick = flick*.4 + Math.max(-12, Math.min(12, turn/dt))*.6;
+    flickAt = event.timeStamp;
     pointers.set(event.pointerId,event);
     redraw();
   }
@@ -216,7 +277,22 @@ stage.onpointermove = event => {
 stage.onpointerup = stage.onpointercancel = event => {
   pointers.delete(event.pointerId);
   state.hold = pointers.size > 0;
+  clearTimeout(holdTimer);
+  if (heldOut && !pointers.size) { heldOut = false; scatter(false); }
+  // A flick turns on and slows to a stop in about a second (starlight-scene.js); a drag that stopped first doesn't.
+  if (!pointers.size && dragged && Math.abs(flick) > .6 && event.timeStamp - flickAt < 120) {
+    state.turn = flick;
+    state.coast = true;
+    redraw();
+  }
 };
+// A double tap or double click on the sky sets a tipped tree level again.
+let lastTap = 0, tapX = 0, tapY = 0;
+function level() {
+  state.level = true;
+  redraw();
+}
+stage.addEventListener("dblclick", event => { if (sky(event.target)) level(); });
 stage.addEventListener("click", event => {
   if (event.detail && dragged) event.stopPropagation();
 }, true);
@@ -224,6 +300,10 @@ stage.addEventListener("click", event => {
 // showing (Expand on a phone), it brings back the buttons instead.
 stage.addEventListener("click", event => {
   const sky = event.target === $("lights") || event.target === $("gifts");
+  if (sky) {
+    if (event.timeStamp - lastTap < 350 && Math.hypot(event.clientX - tapX, event.clientY - tapY) < 40) level();
+    lastTap = event.timeStamp; tapX = event.clientX; tapY = event.clientY;
+  }
   if (treeOnly && sky) return only(false);
   if (!state.fireworks || (event.target !== $("lights") && event.target !== $("gifts"))) return;
   const r = $("lights").getBoundingClientRect();
@@ -240,6 +320,12 @@ document.addEventListener("keydown", event => {
   if (["ArrowLeft","ArrowRight"].includes(event.key)) {
     state.angle += event.key === "ArrowRight" ? .23 : -.23;
     redraw();
+  } else if (["ArrowUp","ArrowDown"].includes(event.key)) {
+    state.tilt = Math.max(-.45, Math.min(1.15, state.tilt + (event.key === "ArrowUp" ? .15 : -.15)));
+    state.level = false;
+    redraw();
+  } else if (event.key === "Home") {
+    level();
   } else if (["+", "=", "-"].includes(event.key)) {
     zoom(state.zoom + (event.key === "-" ? -5 : 5));
   } else return;
@@ -287,26 +373,83 @@ for (const input of document.querySelectorAll("#controls input[type=range]")) {
 function theme(value) {
   state.theme = $("night").dataset.theme = value;
   for (const button of $("themes").children) button.setAttribute("aria-pressed", button.dataset.color === value);
+  tints();
   redraw();
   persist();
 }
+// Your own light colors (Ornaments): the pickers show the colors' own until you pick; Theme colors goes back to them.
+function tints() {
+  $("lightMain").value = state.lightMain || palettes[state.theme][1];
+  $("lightAccent").value = state.lightAccent || palettes[state.theme][4];
+  $("lightReset").hidden = !state.lightMain && !state.lightAccent;
+}
+for (const id of ["lightMain", "lightAccent"]) $(id).oninput = () => {
+  state[id] = hex($(id).value);
+  tints();
+  redraw();
+  persist();
+};
+$("lightReset").onclick = () => {
+  state.lightMain = state.lightAccent = "";
+  tints();
+  redraw();
+  persist();
+};
 for (const button of $("themes").children) button.onclick = () => theme(button.dataset.color);
 // Shape, snowflakes and snowfall: one of each, pressed like the colors.
-const CHOICES = {shapes: "shape", flakes: "flakes", snowfall: "snowfall"};
+// Then the scene's style, the photos (on the tree or circling it), their frames, shooting stars and the countdown.
+const CHOICES = {shapes: "shape", flakes: "flakes", snowfall: "snowfall", backdrops: "backdrop", ringChoice: "ring",
+                 frameChoice: "frame"};
 function choose(group, value) {
   const key = CHOICES[group];
   state[key] = key === "shape" ? value : Number(value);
   for (const button of $(group).children) button.setAttribute("aria-pressed", button.dataset[key] === String(value));
+  if (key === "backdrop") $("night").dataset.backdrop = state.backdrop;
+  if (key === "frame") { $("gifts").classList.toggle("cards", state.frame === 1); frames(); }
   redraw();
   persist();
 }
+// The effects' two switches: shooting stars now and then, and the countdown.
+const SWITCHES = {meteors: "meteors", countdownOn: "countdown"};
+function flip(id, on) {
+  state[SWITCHES[id]] = on ? 1 : 0;
+  $(id).setAttribute("aria-pressed", Boolean(on));
+  if (id === "countdownOn") tick();
+  redraw();
+  persist();
+}
+for (const id in SWITCHES) $(id).onclick = () => flip(id, !state[SWITCHES[id]]);
 for (const group in CHOICES) for (const button of $(group).children) button.onclick = () => choose(group, button.dataset[CHOICES[group]]);
+// A style is a sky with its own colors, and the ornaments and snow that suit it (WrapPlay's 粉金星河 has candy canes,
+// stockings and gingerbread; 紫樱星河 has petals for snow, drawn in starlight-scene.js); change any of them after.
+const STYLES = [
+  {theme: "pine", trims: [50, 0, 0, 0, 0], snowfall: 0},
+  {theme: "plum", trims: [60, 45, 35, 35, 25], snowfall: 1},
+  {theme: "midnight", trims: [40, 0, 0, 0, 30], snowfall: 0},
+  {theme: "ice", trims: [35, 0, 0, 0, 20], snowfall: 1},
+];
+const TRIMS = ["baubles", "canes", "stockings", "ginger", "snowflakes"];
+for (const button of $("backdrops").children) button.onclick = () => {
+  const style = STYLES[Number(button.dataset.backdrop)];
+  choose("backdrops", button.dataset.backdrop);
+  theme(style.theme);
+  choose("snowfall", style.snowfall);
+  TRIMS.forEach((id, i) => { $(id).value = style.trims[i]; $(id).oninput(); });
+};
+$("sleigh").onclick = () => redraw.sleigh();
+$("shower").onclick = () => redraw.shower();
 $("reset").onclick = () => {
   theme("pine");
   choose("shapes", "classic");
   choose("flakes", 1);
   choose("snowfall", 0);
+  for (const [group, usual] of [["backdrops", 0], ["ringChoice", 0], ["frameChoice", 0]]) choose(group, usual);
+  flip("meteors", 0);
+  flip("countdownOn", 1);
+  state.lightMain = state.lightAccent = "";
+  tints();
   state.angle = 0;
+  state.tilt = 0;
   for (const input of document.querySelectorAll("#controls input[type=range]")) {
     input.value = input.defaultValue;
     input.oninput();
@@ -319,12 +462,14 @@ $("reset").onclick = () => {
 };
 
 // Your tree: its greeting, its settings kept on this device, a link that opens it, a picture of it, and the star.
-const RANGES = ["count", "density", "fireworks", "spin", "zoom", "volume"];
+const RANGES = ["count", "density", "fireworks", "spin", "zoom", "volume", "baubles", "canes", "stockings", "ginger", "snowflakes"];
 const usual = greetingFor(season());
 state.words = "";
 let restoring = true;
 function myTree() {
-  const tree = {theme: state.theme, shape: state.shape, flakes: state.flakes, snowfall: state.snowfall, words: state.words};
+  const tree = {theme: state.theme, shape: state.shape, flakes: state.flakes, snowfall: state.snowfall, words: state.words,
+                backdrop: state.backdrop, ring: state.ring, frame: state.frame, meteors: state.meteors, countdown: state.countdown,
+                lightMain: state.lightMain, lightAccent: state.lightAccent};
   for (const id of RANGES) tree[id] = $(id).valueAsNumber;
   tree.tune = Number($("tune").value);
   return tree;
@@ -374,6 +519,12 @@ function openTree(tree) {
   if (SHAPES.includes(tree.shape)) choose("shapes", tree.shape);
   if ([0, 1, 2, 3, 4].includes(tree.flakes)) choose("flakes", tree.flakes);
   if ([-1, 0, 1, 2, 3].includes(tree.snowfall)) choose("snowfall", tree.snowfall);
+  if ([0, 1, 2, 3].includes(tree.backdrop)) choose("backdrops", tree.backdrop);
+  for (const [group, key] of [["ringChoice", "ring"], ["frameChoice", "frame"]]) if ([0, 1].includes(tree[key])) choose(group, tree[key]);
+  for (const id in SWITCHES) if ([0, 1].includes(tree[SWITCHES[id]])) flip(id, tree[SWITCHES[id]]);
+  state.lightMain = hex(tree.lightMain);
+  state.lightAccent = hex(tree.lightAccent);
+  tints();
   for (const id of RANGES) if (Number.isFinite(tree[id])) { $(id).value = tree[id]; $(id).oninput(); }
   if (Number.isInteger(tree.tune) && tree.tune >= -1 && tree.tune < SONGS.length) { $("tune").value = tree.tune; sound.choose(tree.tune); }
   if ($("revert").hidden) $("track").textContent = "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
@@ -499,7 +650,7 @@ $("keepTree").onclick = async () => {
     const {playable} = await import("./starlight-keep.js");
     const n = giftCount(), mine = photos.slice(0, n);
     const blob = await playable({tree: myTree(), photos: mine, captions: captions.slice(0, n),
-                                 files: fromGestureTree.map(gift => gift[3])});
+                                 files: [...fromGestureTree.map(gift => gift[3]), SHEET]});
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "gesture-tree.html";
@@ -568,6 +719,7 @@ function showPhoto(message) {
   } else for (const name of ["role", "aria-label", "title"]) words.removeAttribute(name);
   $("photo").textContent = photo ? "Change photo" : "Add my photo";
   $("remove").hidden = !mine;
+  if ($("phoneDrop").hidden) $("fromPhone").hidden = !canDrop();
   $("photoStatus").textContent = message || "Gift " + (current+1) + " of " + giftCount() +
     (visiting ? "" : photo ? " · Tap the words to write your own." : " · Photos stay in this browser.");
 }
@@ -602,7 +754,6 @@ $("greeting").addEventListener("blur", event => {
   event.target.textContent = words || FOR_PHOTO;
 });
 function openGift(i) {
-  if (state.scattered) return;
   current = (i+giftCount())%giftCount();
   showPhoto();
   sound.chime();
@@ -620,6 +771,7 @@ $("next").onclick = () => openGift(current+1);
 $("photo").onclick = () => $("photoFile").click();
 function savePhoto(i, photo) {
   photos[i] = photo;
+  frames();
   if (!photo) keepCaption(i, null);
   let note;
   try {
@@ -629,6 +781,69 @@ function savePhoto(i, photo) {
   if (i === current) showPhoto(note);
 }
 $("remove").onclick = () => savePhoto(current, null);
+// Photos from your phone (the owner, 2026-12-21, from WrapPlay's 扫码上传): a code to scan opens a page on the phone
+// (workshop/starlight_drop.py) that sends the photos it picks; this page picks them up every 2 seconds and puts each on
+// a gift, the open one first, then the next ones with no photo. They wait on the site at most 10 minutes and are gone
+// once picked up. The tree's own repo blanks DROP (scripts/art_export.py), and a playable file has no site to ask.
+const DROP = "";
+// (on a phone itself there's no other phone to scan with: it adds its photos with Add my photo)
+const canDrop = () => Boolean(DROP) && !KEPT && !visiting && !touch && /^https?:$/.test(location.protocol);
+let dropCode = null, dropTimer, dropUntil = 0, dropped = 0;
+function stopDrop() {
+  clearTimeout(dropTimer);
+  dropCode = null;
+  $("phoneDrop").hidden = true;
+  $("fromPhone").hidden = !canDrop();
+}
+$("fromPhone").onclick = async () => {
+  $("fromPhone").hidden = true;
+  $("phoneDrop").hidden = false;
+  $("qr").replaceChildren();
+  $("dropStatus").textContent = "Making a code…";
+  dropped = 0;
+  try {
+    const r = await fetch(DROP, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({origin: location.origin})});
+    if (!r.ok) throw Error(r.status);
+    const made = await r.json();
+    const parsed = document.createElement("template");
+    parsed.innerHTML = made.qr;
+    const svg = parsed.content.firstElementChild;
+    if (svg?.localName !== "svg" || svg.querySelector("script, foreignObject")) throw Error("no code");
+    $("qr").replaceChildren(svg);
+    dropCode = made.code;
+    dropUntil = Date.now() + made.minutes*60000;
+    $("dropStatus").textContent = "Scan it with your phone’s camera and pick photos there. They land on the gifts here.";
+    dropTimer = setTimeout(pickUp, 2000);
+  } catch {
+    $("dropStatus").textContent = "The code couldn’t be made. Check your connection and try again.";
+    $("fromPhone").hidden = false;
+  }
+};
+$("dropDone").onclick = stopDrop;
+present.addEventListener("close", stopDrop);
+async function pickUp() {
+  const code = dropCode;
+  if (!code) return;
+  if (Date.now() > dropUntil) {
+    stopDrop();
+    return showPhoto("The code ran out. Press Add from my phone for a new one.");
+  }
+  try {
+    const r = await fetch(DROP + "/" + code, {cache: "no-store"});
+    if (r.ok) for (const photo of (await r.json()).photos) if (code === dropCode && JPEG.test(photo)) land(photo);
+  } catch { /* try again in a moment */ }
+  if (code === dropCode) dropTimer = setTimeout(pickUp, 2000);
+}
+function land(photo) {
+  const n = giftCount();
+  let at = [...Array(n).keys()].map(k => (current + k) % n).find(i => !photos[i]);
+  if (at === undefined) at = dropped ? (current + 1) % n : current;
+  dropped++;
+  current = at;
+  savePhoto(at, photo);
+  showPhoto(dropped === 1 ? "Your photo is on gift " + (at+1) + "." : dropped + " photos from your phone. This one is on gift " + (at+1) + ".");
+  $("fromPhone").hidden = true;
+}
 // Reading a big phone photo can take a moment (nothing is uploaded: it's read and shrunk here). Past 0.3 s the
 // button says so and the polaroid shimmers, so it doesn't look stuck (the owner, 2026-12-20).
 function adding(on) {
@@ -676,12 +891,50 @@ function aim(button) {
 // How long a pose must last before it acts, in ms: scatter, gather and pinch wait out a one-frame misread; turning
 // and pointing follow the hand at once. The camera answers about 20 times a second (starlight-hands.js).
 const HOLD = {palm: 60, fist: 60, pinch: 90};
-function gesture(kind, x, y) {
+// The hand the camera sees, drawn over its preview as gold lines between the joints and a dot on each (the owner,
+// 2026-12-20, from a clip of a car's Christmas tree: "show your hand gesture with digital lines"). Joints come
+// mirrored from starlight-hands.js, as the video is.
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],
+               [15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const bones = $("bones"), video = document.querySelector("#monitor video");
+function drawHand(joints) {
+  const w = video.clientWidth, h = video.clientHeight, ratio = Math.min(devicePixelRatio, 2);
+  if (bones.width !== Math.round(w*ratio) || bones.height !== Math.round(h*ratio)) {
+    bones.width = Math.round(w*ratio);
+    bones.height = Math.round(h*ratio);
+    bones.style.height = h + "px";
+  }
+  const g = bones.getContext("2d");
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (!joints?.length) return;
+  const at = i => [joints[2*i]*w, joints[2*i+1]*h];
+  g.lineCap = "round";
+  g.shadowColor = "#ffbc45";
+  g.shadowBlur = 6;
+  g.strokeStyle = "#ffd47c";
+  g.lineWidth = Math.max(1.5, w/90);
+  g.beginPath();
+  for (const [a, b] of BONES) { g.moveTo(...at(a)); g.lineTo(...at(b)); }
+  g.stroke();
+  g.fillStyle = "#fffefa";
+  for (let i = 0; i < 21; i++) {
+    g.beginPath();
+    g.arc(...at(i), Math.max(1.6, w/70), 0, Math.PI*2);
+    g.fill();
+  }
+}
+function gesture(kind, x, y, joints) {
+  drawHand(joints);
+  $("tracking").dataset.on = kind !== "none";
+  $("tracking").textContent = kind !== "none" ? "Tracking" : "No hand";
+  if (celebration.on) return;
   const now = performance.now();
   // A V the camera loses for a frame or two keeps turning the tree.
   if (pose === "victory" && kind !== "victory" && now - vSeen < 220) return;
   if (pose !== kind) {
-    if (pose === "victory") state.coast = true;   // let go of a turn: the tree coasts to a stop (starlight-scene.js)
+    // let go of a turn or a spin: the tree or the stars coast to a stop (starlight-scene.js)
+    if (pose === "victory" || pose === "palm") state.coast = true;
     else state.turn = 0;
     pose = kind;
     since = now;
@@ -696,17 +949,22 @@ function gesture(kind, x, y) {
   if (kind !== "pinch") latched = false;
   if (kind === "pinch" && !latched) {
     latched = true;
-    if (present.open) present.close();
+    // Scattered, a pinch opens a photo and the next pinch the next one, and an open palm puts it away (the owner,
+    // 2026-12-21, from WrapPlay); on the tree a pinch opens the gift pointed at and closes it again.
+    if (present.open && !state.scattered) present.close();
+    else if (present.open) openGift(current + 1);
     else openGift(now-lastAimTime < 650 ? lastAim : current);
   }
+  if (kind === "palm" && present.open && state.scattered) present.close();
   if (present.open || pointers.size) return;
   if (kind === "palm" || kind === "fist") scatter(kind === "palm");
   // Two fingers in a V turn the tree as the hand moves, like a drag (the owner, 2026-12-20: "the V hand gesture is
   // not very responsive"): the hand's speed becomes the tree's, drawn smoothly every frame between the camera's.
-  if (kind === "victory") {
-    state.hold = true;
+  // An open palm does the same to the scattered stars as it swipes (the owner, 2026-12-20: "when it's scattered, you
+  // can use palm to spin the stars"), on top of their own slow spin, which a still palm doesn't stop.
+  if (kind === "victory" || kind === "palm") {
+    if (kind === "victory") state.hold = true, vSeen = now;
     state.coast = false;
-    vSeen = now;
     if (steerX !== undefined && now > steerAt) {
       const moved = Math.abs(x - steerX) < .004 ? 0 : x - steerX;   // a still hand's jitter doesn't turn it
       const speed = moved / ((now - steerAt) / 1000) * 7;
@@ -750,6 +1008,7 @@ const hands = handControls(document.querySelector("#monitor video"),gesture,(sta
   $("monitor").hidden = !usingCamera;
   $("camera").setAttribute("aria-pressed", usingCamera);
   $("camera").querySelector("span").textContent = usingCamera ? "Stop camera" : "Hand gestures";
+  hint();
   $("pose").textContent = message;
   if (status === "error") say(message);
 });
@@ -758,6 +1017,57 @@ $("start").onclick = () => {
   $("intro").close();
   hands.start();
 };
+// Hide video (the owner, 2026-12-21, from WrapPlay's 隐藏视频): the preview goes dark and keeps the hand's lines.
+const NOVIDEO = "starlight.novideo";
+function hideVideo(on) {
+  $("monitor").classList.toggle("novideo", on);
+  $("hideVideo").setAttribute("aria-pressed", on);
+  $("hideVideo").textContent = on ? "Show video" : "Hide video";
+  try { on ? localStorage.setItem(NOVIDEO, "1") : localStorage.removeItem(NOVIDEO); } catch { /* private mode */ }
+}
+try { hideVideo(localStorage.getItem(NOVIDEO) === "1"); } catch { hideVideo(false); }
+$("hideVideo").onclick = () => hideVideo(!$("monitor").classList.contains("novideo"));
+
+// Each gift's picture, for the polaroid frames and Celebrate's ring: your photo, or its own picture, or its part of
+// the sheet of six (gifts 7 to 12).
+const SHEET = "./site/art/starlight-gifts.webp";
+const sheet = new Image();
+sheet.src = file(SHEET);
+function picOf(i) {
+  const photo = visiting ? sent[i] : photos[i];
+  return photo || surprises[i][3] || null;
+}
+function frames() {
+  if (!framesReady || state.frame !== 1) return;
+  state.frames = gifts.map((_, i) => {
+    const src = picOf(i);
+    if (src) { const img = new Image(); img.src = src; img.onload = () => redraw(); return img; }
+    const c = document.createElement("canvas"), k = i - fromGestureTree.length;
+    c.width = c.height = 256;
+    const draw = () => {
+      const w = sheet.naturalWidth/3, h = sheet.naturalHeight/2;
+      c.getContext("2d").drawImage(sheet, (k%3)*w, Math.floor(k/3)*h, w, h, 0, 0, 256, 256);
+      redraw();
+    };
+    if (sheet.complete && sheet.naturalWidth) draw(); else sheet.addEventListener("load", draw, {once: true});
+    return c;
+  });
+  redraw();
+}
+framesReady = true;
+frames();
+
+const celebration = show({night: $("night"), state, redraw, sound, scatter, calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
+  words: () => $("words").textContent,
+  pictures: () => gifts.slice(0, giftCount()).map((_, i) => picOf(i)).filter(Boolean),
+  ended: () => $("celebrate").focus({preventScroll: true})});
+$("celebrate").onclick = () => {
+  if (present.open) present.close();
+  celebration.play();
+};
+tick();
+hint();
+
 function leave() {
   hands.stop();
   sound.pause();
