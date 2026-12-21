@@ -43,16 +43,20 @@
     <a href="https://agentclassroom.dev/art" class="pill"><svg viewBox="0 0 24 24"><use href="#back"/></svg>Art</a>
     <!-- A tree sent to you (its link, or a playable file): Edit my own. -->
     <button class="pill gold" id="makeOwn" hidden>Edit my own</button>
+    <!-- Settings first, and no words under the buttons: their names are in their tooltips (the owner, 2026-12-21). -->
+    <button class="round" id="settings" title="Tree settings" aria-label="Tree settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+    </button>
     <button class="round" id="music" title="Play music" aria-label="Play music" aria-pressed="false">
-      <svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9 20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg><small class="cap">Music</small>
+      <svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9 20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
     </button>
     <button class="round" id="pause" title="Pause motion" aria-label="Pause motion">
-      <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/><path d="M7 4v16l13-8Z" fill="currentColor"/></svg><small class="cap">Pause</small>
+      <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/><path d="M7 4v16l13-8Z" fill="currentColor"/></svg>
     </button>
     <!-- One Share button holds everything to send or keep, as the card maker's does (the owner, 2026-12-20). -->
     <div class="share-hold">
       <button class="round" id="share" title="Share or save your tree" aria-label="Share or save your tree" aria-haspopup="menu" aria-expanded="false" aria-controls="shareMenu">
-        <svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/></svg><small class="cap">Share</small>
+        <svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/></svg>
       </button>
       <div id="shareMenu" role="menu" aria-labelledby="share" hidden>
         <button id="shareLink" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-link"/></svg><span>Share tree link</span></button>
@@ -61,22 +65,22 @@
         <p id="keepStatus" role="status"></p>
       </div>
     </div>
-    <button class="round" id="settings" title="Tree settings" aria-label="Tree settings" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><small class="cap">Settings</small>
-    </button>
     <button class="round" id="expand" title="Full screen" aria-label="Full screen" hidden>
-      <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg><small class="cap">Expand</small>
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg>
     </button>
   </div>
-  <!-- The days to Christmas, then to the New Year, on the left under Art (the owner, 2026-12-21, from WrapPlay's 圣诞倒计时:
-       "for 3, countdown move to left side"). starlight.js fills it each second; out of season it stays hidden. -->
-  <div id="countdown" role="timer" aria-live="off" hidden>
-    <p id="countTo">Christmas in</p><span id="cdShort"></span>
-    <div class="units"><span><b id="cdDays">0</b><i>days</i></span><span><b id="cdHours">00</b><i>hours</i></span><span><b id="cdMinutes">00</b><i>min</i></span><span><b id="cdSeconds">00</b><i>sec</i></span></div>
+  <!-- The greeting and the countdown on the left, under Art, so the tree has the middle (the owner, 2026-12-21: "move
+       "merry chriatmas" to left. so more space to showcase the tree in the middle"). -->
+  <div id="corner">
+    <h1><span id="words" role="button" tabindex="0" title="Write your own greeting" aria-haspopup="dialog">Merry Christmas</span></h1>
+    <!-- The days to Christmas, then to the New Year (the owner, 2026-12-21, from WrapPlay's 圣诞倒计时: "for 3, countdown
+         move to left side"). starlight.js fills it each second; out of season it stays hidden. -->
+    <div id="countdown" role="timer" aria-live="off" hidden>
+      <p id="countTo">Christmas in</p><span id="cdShort"></span>
+      <div class="units"><span><b id="cdDays">0</b><i>days</i></span><span><b id="cdHours">00</b><i>hours</i></span><span><b id="cdMinutes">00</b><i>min</i></span><span><b id="cdSeconds">00</b><i>sec</i></span></div>
+    </div>
   </div>
-  <h1><span id="words" role="button" tabindex="0" title="Write your own greeting" aria-haspopup="dialog">Merry Christmas</span></h1>
   <div class="bottom">
-    <p id="hint">Drag to turn <span>✦</span> Tap a gift to open it</p>
     <div class="actions">
       <button class="pill gold" id="scatter"><svg viewBox="0 0 24 24"><use href="#spark"/></svg><span>Scatter stars</span></button>
       <button class="pill" id="camera"><svg viewBox="0 0 24 24"><use href="#hand"/></svg><span>Hand gestures</span></button>
@@ -151,13 +155,13 @@
       </div>
       <div class="pane" role="tabpanel" id="paneSky" aria-labelledby="tabSky" hidden>
         <!-- Scene styles, each a sky and its colors (the owner, 2026-12-21: "i like these different style with background
-             and themes", WrapPlay's 极光松树, 粉金星河, 紫樱星河 and its snowy pine). -->
+             and themes"): the snowy village, and three galaxies of fine stars ("can we make it more like galaxy?"). -->
         <p class="group" id="styleLabel">Style</p>
         <div id="backdrops" class="styles" role="group" aria-labelledby="styleLabel">
           <button data-backdrop="0" aria-pressed="true"><i></i>Snowy village</button>
-          <button data-backdrop="1" aria-pressed="false"><i></i>Rose galaxy</button>
-          <button data-backdrop="2" aria-pressed="false"><i></i>Violet nebula</button>
-          <button data-backdrop="3" aria-pressed="false"><i></i>Northern lights</button>
+          <button data-backdrop="1" aria-pressed="false"><i></i>Gold galaxy</button>
+          <button data-backdrop="2" aria-pressed="false"><i></i>Rose galaxy</button>
+          <button data-backdrop="3" aria-pressed="false"><i></i>Violet nebula</button>
         </div>
         <p class="group" id="flakesLabel">Snowflakes</p>
         <div id="flakes" class="chips" role="group" aria-labelledby="flakesLabel">
@@ -174,7 +178,6 @@
           <button id="sleigh">Santa’s sleigh ▸</button><button id="shower">Star shower ▸</button>
         </div>
         <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
-        <label>Zoom<input id="zoom" type="range" min="65" max="125" value="100"></label>
       </div>
       <div class="pane" role="tabpanel" id="paneMusic" aria-labelledby="tabMusic" hidden>
         <label>Music box<select id="tune"></select></label>
@@ -188,7 +191,7 @@
       </div>
     </div>
     <div class="foot">
-      <p class="hint"><span class="keys">Use the arrow keys to turn and tip the tree and + or − to zoom. Tab through gifts and press Enter to open one.</span><span class="touch">Drag to turn and tip the tree, double tap to set it level, and pinch to zoom. Tap a gift to open it.</span></p>
+      <p class="hint"><span class="keys">Use the arrow keys to turn and tip the tree. Tab through gifts and press Enter to open one.</span><span class="touch">Drag to turn and tip the tree, and double tap to set it level. Tap a gift to open it.</span></p>
       <button id="reset">Reset settings</button>
     </div>
   </dialog>

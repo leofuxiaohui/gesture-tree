@@ -35,14 +35,14 @@ export function forget() {
 }
 
 // A shared tree travels in the address's #: colors, gifts and greeting, and whatever isn't the usual: the shape,
-// fireworks, snowflakes, snowfall, music, lights, spin and zoom, so a friend sees the tree as you made it. Photos never
+// fireworks, snowflakes, snowfall, music, lights and spin, so a friend sees the tree as you made it. Photos never
 // do: they stay on your device (Save playable tree carries them in a file).
 export const FIREWORKS = 25;
 // Link letter, the tree's key, its usual value, and the values it may take.
 const MORE = [["n", "flakes", 1, v => [0, 1, 2, 3, 4].includes(v)], ["w", "snowfall", 0, v => [-1, 0, 1, 2, 3].includes(v)],
               ["t", "tune", -1, v => Number.isInteger(v) && v >= -1 && v < 40],
               ["l", "density", 8000, v => v >= 2000 && v <= 12000 && v % 500 === 0],
-              ["r", "spin", 18, v => Number.isInteger(v) && v >= 0 && v <= 100], ["z", "zoom", 100, v => Number.isInteger(v) && v >= 65 && v <= 125],
+              ["r", "spin", 18, v => Number.isInteger(v) && v >= 0 && v <= 100],
               // from WrapPlay's tree (the owner, 2026-12-21): the ornaments, the scene's style, the photos, the effects
               ...[["b", "baubles", 50], ["k", "canes", 0], ["o", "stockings", 0], ["j", "ginger", 0], ["x", "snowflakes", 0]]
                 .map(([k, key, usual]) => [k, key, usual, v => Number.isInteger(v) && v >= 0 && v <= 100]),

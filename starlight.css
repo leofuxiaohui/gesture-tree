@@ -66,12 +66,9 @@ body { background: #020c1d; color: #fffbef; }
   margin: 0;
   width: 100%;
 }
-#night h1::before, #night h1::after { content: "✦"; font: .25em/1 Georgia, serif; vertical-align: .97em; margin: 0 1.55em; color: #ffdb93; }
 #night .bottom { position: absolute; bottom: max(3.8%, env(safe-area-inset-bottom)); width: 100%; text-align: center; pointer-events: none; }
 .bottom button { pointer-events: auto; }
 #night .bottom .pill { min-height: 50px; padding: 0 24px; font-size: 16px; }
-#hint { margin: 0 0 16px; text-shadow: 0 2px 5px #000, 0 0 12px #021633; color: #f7faff; font-weight: 500; }
-#hint span { margin: 0 7px; font-size: 12px; color: var(--cream); }
 #scene { touch-action: none; cursor: grab; }
 #scene:active { cursor: grabbing; }
 #night .gift { display: grid; place-items: center; width: var(--size); height: var(--size); position: absolute; top: 0; left: 0; border-radius: 20%; will-change: transform; touch-action: none; }
@@ -182,7 +179,6 @@ body { background: #020c1d; color: #fffbef; }
   #night :is(.round,.pill):hover { border-color: var(--cream); transform: translateY(-2px); background-color: #184563; }
 }
 @media (max-width: 980px), (max-aspect-ratio: 11/10) {
-  #night h1 { top: max(85px, 10%); font-size: clamp(36px,min(11.8vw,8vh),72px); }
   #night .top { top: max(15px,env(safe-area-inset-top)); gap: 6px; }
   #night .top a { padding: 0 12px 0 6px; gap: 1px; font-size: 14px; }
 }
@@ -193,7 +189,6 @@ body { background: #020c1d; color: #fffbef; }
 @media (max-width: 600px) {
   #night .bottom .pill { font-size: 14px; padding: 0 clamp(10px,3.8vw,19px); gap: 6px; }
   #night .bottom { bottom: max(4%,env(safe-area-inset-bottom)); }
-  #hint { font-size: 14px; }
   #night dialog { padding: 18px; }
   #night #controls { width: 100%; max-width: none; max-height: 62dvh; margin: auto 0 0; padding: 14px 20px max(16px,env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
   #night #controls::backdrop { background: #0002; }
@@ -224,11 +219,8 @@ body { background: #020c1d; color: #fffbef; }
 }
 @media (max-height: 570px) and (orientation: landscape) {
   #night { min-height: 310px; }
-  #night h1 { font-size: 34px; top: 12px; }
-  #night h1::before, #night h1::after { display: none; }
   #night .bottom { bottom: 8px; }
   #night .bottom .pill { min-height: 40px; font-size: 14px; padding: 0 14px; }
-  #hint { margin: 0 0 4px; font-size: 13px; }
   #night .top { top: 6px; }
   #night .top a { font-size: 0; }
   #night .top a, #night .top button { width: 38px; min-height: 38px; padding: 0; }
@@ -292,14 +284,8 @@ body { background: #020c1d; color: #fffbef; }
 
 /* ---- From WrapPlay's tree (the owner, 2026-12-21: "build all 8 ... countdown move to left side ... special effects ...
    rotation more flexible ... different style with background and themes") ---- */
-/* Words under the top buttons; a short landscape phone has no room for them. */
-#night .top .round { position: relative; }
-#night .top .cap { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 11.5px; font-weight: 600; line-height: 1;
-  white-space: nowrap; color: #eaf3ff; text-shadow: 0 1px 3px #000, 0 0 8px #021633; pointer-events: none; }
-@media (max-height: 570px) and (orientation: landscape) { #night .top .cap { display: none; } }
-/* The countdown, on the left under Art */
-#countdown { position: absolute; left: max(var(--pad), env(safe-area-inset-left)); top: calc(var(--pad) * .8 + env(safe-area-inset-top) + 58px); z-index: 2;
-  pointer-events: none; color: #fff7e2; text-shadow: 0 1px 4px #000a; transition: opacity .6s; }
+/* The countdown, under the greeting */
+#countdown { pointer-events: none; color: #fff7e2; text-shadow: 0 1px 4px #000a; transition: opacity .6s; }
 #countdown p { margin: 0 0 6px; font-size: 13px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--cream); }
 #countdown .units { display: flex; gap: 6px; }
 #countdown .units span { display: grid; justify-items: center; min-width: 50px; padding: 6px 4px 5px; border: 1px solid var(--line); border-radius: 12px;
@@ -307,18 +293,15 @@ body { background: #020c1d; color: #fffbef; }
 #countdown b { font: 700 22px/1.05 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 #countdown i { font-style: normal; font-size: 11px; color: #c3d6e6; }
 #night.only #countdown { opacity: 0; }
-#monitor { top: max(17%, 178px); }
+#monitor { top: auto; bottom: var(--pad); }
 #cdShort { display: none; font: 700 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 @media (max-width: 980px), (max-aspect-ratio: 11/10) {
-  #countdown { top: calc(max(15px, env(safe-area-inset-top)) + 50px); line-height: 1.15; }
+  #countdown { line-height: 1.15; }
   #countdown p { margin: 0; font-size: 10.5px; }
   #countdown .units { display: none; }
   #cdShort { display: block; }
-  /* the title steps down under the countdown */
-  #night:has(#countdown:not([hidden])) h1 { top: max(102px, 12%); }
 }
-@media (max-aspect-ratio: 9/10) { #monitor { top: max(20%, 150px); } }
-@media (max-height: 570px) and (orientation: landscape) { #countdown { top: 52px; } }
+@media (max-aspect-ratio: 9/10) { #monitor { top: max(20%, 160px); bottom: auto; } }
 /* The camera's chip: Tracking while it sees a hand; Hide video leaves the lines on a dark preview */
 #tracking { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 6px; border-radius: 99px;
   background: #001a2ccc; font-size: 11px; font-weight: 650; line-height: 1.4; }
@@ -341,9 +324,12 @@ body { background: #020c1d; color: #fffbef; }
 #night #backdrops { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 8px; }
 #night #backdrops button { border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; line-height: 1.2; padding: 5px 3px 6px; }
 #backdrops i { display: block; height: 30px; border-radius: 7px; margin-bottom: 5px; background: center / cover url(site/art/starlight-sky.webp); }
-#backdrops [data-backdrop="1"] i { background: radial-gradient(circle at 50% 40%, #ff8cc8, #a3236c 45%, #2b0628); }
-#backdrops [data-backdrop="2"] i { background: radial-gradient(circle at 35% 35%, #c58cff, #5a2aa8 45%, #12052a); }
-#backdrops [data-backdrop="3"] i { background: linear-gradient(170deg, #64ffc0 0 12%, #1f6f86 35%, #07122a 70%), #07122a; }
+/* the galaxies' swatches: fine stars over a glow low down, in each one's dust */
+#backdrops [data-backdrop] i { --dust: #ffd98a; background: radial-gradient(ellipse 70% 32% at 50% 88%, color-mix(in srgb, var(--dust) 55%, transparent), transparent 72%),
+  radial-gradient(circle, var(--dust) 0 .7px, transparent 1.2px) 2px 3px / 9px 8px, radial-gradient(circle, #fff 0 .5px, transparent 1px) 6px 1px / 13px 11px, #040405; }
+#backdrops [data-backdrop="0"] i { background: center / cover url(site/art/starlight-sky.webp); }
+#backdrops [data-backdrop="2"] i { --dust: #ffb3c8; }
+#backdrops [data-backdrop="3"] i { --dust: #b9a3ff; }
 #night #backdrops [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); border-color: var(--cream); }
 /* Effects: two switches and two to play once, in a row of four (two by two on a phone) */
 #night #effects { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
@@ -352,22 +338,16 @@ body { background: #020c1d; color: #fffbef; }
 /* A tab taller than a short laptop's panel scrolls inside it, under the tabs; the panel itself never does. */
 #controls .panes { max-height: calc(93dvh - 272px); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 600px) { #night #backdrops i { height: 20px; } #night #backdrops button { font-size: 12px; } }
-/* The skies */
-#night[data-backdrop="1"]::before { filter: none; mask-image: none; -webkit-mask-image: none;
-  background: radial-gradient(ellipse 60% 45% at 50% 42%, #ff6fb466, transparent 70%),
-              conic-gradient(from 210deg at 50% 46%, #3a0a2e, #9c2463, #2b0628, #b8407c, #4a0c38, #8c1f5a, #3a0a2e),
-              #1a0418; }
-#night[data-backdrop="1"]::after { background: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 30%, #14021299 80%), linear-gradient(transparent 70%, #12021ccc); }
-#night[data-backdrop="2"]::before { filter: none; mask-image: none; -webkit-mask-image: none;
-  background: radial-gradient(circle at 28% 30%, #8d47e066, transparent 38%), radial-gradient(circle at 72% 62%, #c455d755, transparent 42%),
-              radial-gradient(ellipse 80% 50% at 50% 100%, #5b2a9a88, transparent 70%), radial-gradient(circle at 60% 20%, #3d6be033, transparent 35%), #10042a; }
-#night[data-backdrop="3"]::before { filter: none; mask-image: none; -webkit-mask-image: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V190l90-60 70 40 120-110 110 90 80-50 140 120 100-80 90 50 130-120 120 100 70-40 80 60V300Z' fill='%23061227'/%3E%3Cpath d='M0 300V230l140-50 120 40 160-70 140 60 120-40 170 70 140-50 120 30 90-20V300Z' fill='%23030a18'/%3E%3C/svg%3E") bottom / 100% 34% no-repeat,
-              radial-gradient(ellipse 55% 22% at 30% 22%, #48f5b066, transparent 70%), radial-gradient(ellipse 45% 18% at 68% 16%, #3fd6ff55, transparent 70%),
-              radial-gradient(ellipse 70% 30% at 52% 30%, #7c5cff33, transparent 70%), linear-gradient(#020818, #0a2540 60%, #0f3550); }
+/* The galaxies' skies: near black, warmed a little low down where the galaxy lies; the canvas draws the stars */
+#night:is([data-backdrop="1"], [data-backdrop="2"], [data-backdrop="3"])::before { filter: none; mask-image: none; -webkit-mask-image: none;
+  background: radial-gradient(ellipse 85% 50% at 50% 82%, var(--haze), transparent 72%), #020203; }
+#night:is([data-backdrop="1"], [data-backdrop="2"], [data-backdrop="3"])::after { background: linear-gradient(#0000 70%, #000a); }
+#night[data-backdrop="1"] { --haze: #121a12; }
+#night[data-backdrop="2"] { --haze: #1d0c15; }
+#night[data-backdrop="3"] { --haze: #120c24; }
 /* Celebrate: the buttons step aside; the photos go round the middle; ✕ stops it */
-#night.showing :is(.top, .bottom, #countdown, h1) { opacity: 0; pointer-events: none; }
-#night h1 { transition: opacity .6s; }
+#night.showing :is(.top, .bottom, #corner) { opacity: 0; pointer-events: none; }
+#corner { transition: opacity .6s; }
 #show { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
 #night #stopShow { position: absolute; top: calc(var(--pad) * .8 + env(safe-area-inset-top)); right: max(var(--pad), env(safe-area-inset-right)); pointer-events: auto; }
 #ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: opacity .5s; }
@@ -394,5 +374,30 @@ body { background: #020c1d; color: #fffbef; }
 #night.visiting #fromPhone, #night.kept #fromPhone { display: none; }
 /* Polaroid frames: the canvas draws the cards, so the parcels stay hidden even where the boxes didn't load */
 #gifts.cards .gift svg { visibility: hidden; }
-/* A phone fits three pills along the bottom by leaving out their icons */
-@media (max-width: 460px) { #night .bottom .pill svg { display: none; } #night .bottom .actions { gap: 6px; } }
+/* ---- More room for the tree (the owner, 2026-12-21: "move "merry chriatmas" to left", "move three pills to right, so
+   leave more space to tree in the middle", "remove the text for functions") ---- */
+/* The greeting and the countdown on the left, under Art */
+#corner { position: absolute; z-index: 2; left: max(var(--pad), env(safe-area-inset-left)); top: calc(var(--pad) * .8 + env(safe-area-inset-top) + 62px);
+  width: min(34vw, 520px); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; pointer-events: none; }
+#night #corner h1 { position: static; width: 100%; text-align: left; font-size: clamp(40px, min(4.3vw, 7.6vh), 84px); line-height: 1.05; }
+/* The three pills on the right, one under another */
+#night .bottom { width: auto; left: auto; right: max(var(--pad), env(safe-area-inset-right)); bottom: max(var(--pad), env(safe-area-inset-bottom)); }
+#night .bottom .actions { flex-direction: column; align-items: stretch; gap: 10px; }
+#night .bottom .pill { justify-content: flex-start; min-width: 196px; }
+@media (max-width: 980px), (max-aspect-ratio: 11/10) {
+  #corner { top: calc(max(15px, env(safe-area-inset-top)) + 54px); width: min(62vw, 420px); gap: 6px; }
+  #night #corner h1 { font-size: clamp(32px, min(8.6vw, 6.4vh), 60px); }
+}
+/* A phone: round buttons in a rail on the right, beside the tree's narrow middle; their names stay for screen readers */
+@media (max-width: 600px) {
+  #night .bottom { top: 42%; bottom: auto; right: max(10px, env(safe-area-inset-right)); }
+  #night .bottom .actions { gap: 12px; }
+  #night .bottom .pill { min-width: 0; width: 50px; min-height: 50px; padding: 0; justify-content: center; }
+  #night .bottom .pill svg { width: 22px; height: 22px; }
+  #night .bottom .pill span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #corner { top: 52px; gap: 4px; }
+  #night #corner h1 { font-size: 30px; }
+  #night .bottom .pill { min-width: 0; }
+}

@@ -1,7 +1,7 @@
 // The Gesture Tree's extras (the owner, 2026-12-21, from WrapPlay's tree: "build all 8 ... can we add some special
 // effects? ... i like these different style with background and themes"): the ornaments beside the baubles, the
-// effects in the sky (shooting stars, Santa's sleigh, a shower of stars), petals and gold dust for the scene styles,
-// and the shapes the stars fly into for Celebrate. starlight-scene.js draws them on the tree's canvas.
+// effects in the sky (shooting stars, Santa's sleigh, a shower of stars) and the shapes the stars fly into for
+// Celebrate. starlight-scene.js draws them on the tree's canvas.
 
 const tau = Math.PI * 2;
 
@@ -98,46 +98,6 @@ export function sleighSprite() {
     g.moveTo(x + 10, 88); g.lineTo(x + 20, 104); g.moveTo(x + 18, 86); g.lineTo(x + 30, 100); g.stroke();
   }
   return c;
-}
-
-// Petals (Violet nebula) in three tints, and a soft gold grain (Rose galaxy's dust).
-export function petalSprites() {
-  return ["#e8b6ff", "#c9a2ff", "#ffc4e6"].map(color => {
-    const [c, g] = canvas(40);
-    g.translate(20, 20);
-    const fill = g.createLinearGradient(-14, 0, 14, 0);
-    fill.addColorStop(0, color); fill.addColorStop(1, "#ffffffcc");
-    g.fillStyle = fill;
-    g.beginPath(); g.moveTo(0, -16); g.bezierCurveTo(14, -8, 12, 12, 0, 16); g.bezierCurveTo(-12, 12, -14, -8, 0, -16); g.fill();
-    return c;
-  });
-}
-
-// Falling petals in place of snow: the same amounts as the snow (starlight-snow.js), drifting and turning as they fall.
-export function petalfall() {
-  const tints = petalSprites();
-  const flakes = Array.from({length: 220}, (_, i) => {
-    const r = n => Math.abs(Math.sin((i + 1) * 9301.7 + n * 49.3) * 23413.1) % 1;
-    return {x: r(1), y: r(2), size: 9 + r(3) * 13, fall: 9 + r(4) * 9, sway: 2 + r(5) * 3, drift: 12 + r(6) * 30,
-            spin: (r(7) > .5 ? 1 : -1) * (2 + r(8) * 3), tint: i % 3, alpha: .55 + r(9) * .4};
-  });
-  return function draw(ctx, width, height, t, amount) {
-    if (amount < 0) return;
-    const count = Math.round([60, 34, 150, 100][amount] * Math.min(2.2, Math.max(.7, width * height / 700000)));
-    ctx.save();
-    ctx.globalCompositeOperation = "source-over";
-    const base = ctx.getTransform();
-    for (let i = 0; i < Math.min(count, flakes.length); i++) {
-      const f = flakes[i], local = t + f.y * f.fall, k = (local / f.fall) % 1;
-      const x = f.x * width + Math.sin(local / f.sway * tau / 2) * f.drift - k * width * .12;
-      const y = k * (height + 40) - 20;
-      ctx.globalAlpha = f.alpha;
-      ctx.translate(x, y); ctx.rotate(local * f.spin * .4); ctx.scale(1, .55 + .45 * Math.abs(Math.sin(local * 1.3 + i)));
-      ctx.drawImage(tints[f.tint], -f.size / 2, -f.size / 2, f.size, f.size);
-      ctx.setTransform(base);
-    }
-    ctx.restore();
-  };
 }
 
 // The effects in the sky. Shooting stars go now and then while switched on; the sleigh and the star shower play once

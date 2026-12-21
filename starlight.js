@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id);
 const KEPT = window.TreeKept || null;
 const file = path => window.TreeFiles?.[path] || path;
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
-               hold:false, scattered:false, zoom:100, spin:18, density:8000, count:6, fireworks:25, turn:0, tilt:0,
+               hold:false, scattered:false, spin:18, density:8000, count:6, fireworks:25, turn:0, tilt:0,
                shape:"classic", flakes:1, snowfall:0,   // the snow: the card maker's Medium and Steady (starlight-snow.js)
                // From WrapPlay's tree (the owner, 2026-12-21): the ornaments (0 to 100; baubles 50 is the usual 68), the
                // scene's style, the photos circling and their frames, shooting stars, the countdown, your light colors.
@@ -109,21 +109,14 @@ function scatter(out) {
   // Scattered, the gifts fly with the stars and still open: tap one, or pinch, and pinch again for the next (the owner,
   // 2026-12-21, from WrapPlay: flip through the photos by hand while the stars are out).
   $("scatter").querySelector("span").textContent = out ? "Gather stars" : "Scatter stars";
-  hint();
   redraw();
 }
 $("scatter").onclick = () => scatter(!state.scattered);
-function hint() {
-  $("hint").innerHTML = state.scattered
-    ? (usingCamera ? "Swipe to spin <span>✦</span> Pinch for a photo <span>✦</span> Fist to gather" : "Drag to spin <span>✦</span> Tap a gift to open it")
-    : "Drag to turn <span>✦</span> Hold to scatter <span>✦</span> Tap a gift";
-}
 
 function pause(value) {
   state.paused = value;
   $("pause").setAttribute("aria-pressed", value);
   label($("pause"), value ? "Resume motion" : "Pause motion");
-  $("pause").querySelector(".cap").textContent = value ? "Play" : "Pause";
   redraw();
 }
 pause(state.paused);
@@ -184,7 +177,6 @@ $("expand").onclick = async () => {
 };
 document.onfullscreenchange = () => {
   label($("expand"), document.fullscreenElement ? "Exit full screen" : "Full screen");
-  $("expand").querySelector(".cap").textContent = document.fullscreenElement ? "Exit" : "Expand";
   if (!document.fullscreenElement && treeOnly) only(false);
 };
 
@@ -211,19 +203,9 @@ addEventListener("pointermove", event => {
 for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, wake, {capture: true, passive: true});
 wake();
 
-function zoom(value) {
-  $("zoom").value = value;
-  state.zoom = $("zoom").valueAsNumber;
-  redraw();
-}
-
 // Pointer capture keeps a drag going beyond the canvas. A short stationary tap
 // still follows the button's normal click path, including keyboard activation.
 let dragged = false;
-const distance = () => {
-  const [a,b] = pointers.values();
-  return Math.max(1, Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
-};
 // Hold the sky still for 0.4 s and the stars scatter; let go and they gather (the owner, 2026-12-21, from WrapPlay:
 // "build all 8"). A drag that starts before then turns the tree, as always; one that starts after spins the stars.
 let holdTimer, heldOut = false, flick = 0, flickAt = 0;
@@ -251,10 +233,9 @@ stage.onpointerdown = event => {
 stage.onpointermove = event => {
   const old = pointers.get(event.pointerId);
   if (!old) return;
+  // No zoom (the owner, 2026-12-21: "remove zoom in/out. just keep the drag"): a second finger does nothing.
   if (pointers.size === 2) {
-    const before = distance();
     pointers.set(event.pointerId,event);
-    zoom(state.zoom * distance() / before);
   } else {
     const dx = event.clientX-old.clientX, dy = event.clientY-old.clientY;
     if (!dragged && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
@@ -309,11 +290,6 @@ stage.addEventListener("click", event => {
   const r = $("lights").getBoundingClientRect();
   redraw.launch(event.clientX - r.left, event.clientY - r.top);
 });
-stage.addEventListener("wheel", event => {
-  if (event.ctrlKey || event.metaKey) return;
-  event.preventDefault();
-  zoom(state.zoom - Math.sign(event.deltaY)*4);
-}, {passive:false});
 document.addEventListener("keydown", event => {
   if (treeOnly && event.key === "Escape") return only(false);
   if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
@@ -326,8 +302,6 @@ document.addEventListener("keydown", event => {
     redraw();
   } else if (event.key === "Home") {
     level();
-  } else if (["+", "=", "-"].includes(event.key)) {
-    zoom(state.zoom + (event.key === "-" ? -5 : 5));
   } else return;
   event.preventDefault();
 });
@@ -420,19 +394,24 @@ function flip(id, on) {
 }
 for (const id in SWITCHES) $(id).onclick = () => flip(id, !state[SWITCHES[id]]);
 for (const group in CHOICES) for (const button of $(group).children) button.onclick = () => choose(group, button.dataset[CHOICES[group]]);
-// A style is a sky with its own colors, and the ornaments and snow that suit it (WrapPlay's 粉金星河 has candy canes,
-// stockings and gingerbread; 紫樱星河 has petals for snow, drawn in starlight-scene.js); change any of them after.
+// A style is a sky with its own colors, and the tree, ornaments and snow that suit it; change any of them after. The
+// three galaxies (the owner, 2026-12-21: "can we make it more like galaxy?", after a galaxy tree) wind their lights
+// round a spiral tree in soft colors, with few baubles; their dust and stars are drawn in starlight-scene.js.
 const STYLES = [
-  {theme: "pine", trims: [50, 0, 0, 0, 0], snowfall: 0},
-  {theme: "plum", trims: [60, 45, 35, 35, 25], snowfall: 1},
-  {theme: "midnight", trims: [40, 0, 0, 0, 30], snowfall: 0},
-  {theme: "ice", trims: [35, 0, 0, 0, 20], snowfall: 1},
+  {theme: "pine", shape: "classic", main: "", accent: "", trims: [50, 0, 0, 0, 0], snowfall: 0},
+  {theme: "pine", shape: "spiral", main: "#7fcf95", accent: "#ffc966", trims: [14, 0, 0, 0, 0], snowfall: 1},
+  {theme: "plum", shape: "spiral", main: "#f28fb3", accent: "#ffb0c8", trims: [14, 0, 0, 0, 0], snowfall: 1},
+  {theme: "midnight", shape: "spiral", main: "#9d86f0", accent: "#c4b0ff", trims: [14, 0, 0, 0, 0], snowfall: 1},
 ];
 const TRIMS = ["baubles", "canes", "stockings", "ginger", "snowflakes"];
 for (const button of $("backdrops").children) button.onclick = () => {
   const style = STYLES[Number(button.dataset.backdrop)];
   choose("backdrops", button.dataset.backdrop);
   theme(style.theme);
+  choose("shapes", style.shape);
+  state.lightMain = style.main;
+  state.lightAccent = style.accent;
+  tints();
   choose("snowfall", style.snowfall);
   TRIMS.forEach((id, i) => { $(id).value = style.trims[i]; $(id).oninput(); });
 };
@@ -462,7 +441,7 @@ $("reset").onclick = () => {
 };
 
 // Your tree: its greeting, its settings kept on this device, a link that opens it, a picture of it, and the star.
-const RANGES = ["count", "density", "fireworks", "spin", "zoom", "volume", "baubles", "canes", "stockings", "ginger", "snowflakes"];
+const RANGES = ["count", "density", "fireworks", "spin", "volume", "baubles", "canes", "stockings", "ginger", "snowflakes"];
 const usual = greetingFor(season());
 state.words = "";
 let restoring = true;
@@ -1008,7 +987,6 @@ const hands = handControls(document.querySelector("#monitor video"),gesture,(sta
   $("monitor").hidden = !usingCamera;
   $("camera").setAttribute("aria-pressed", usingCamera);
   $("camera").querySelector("span").textContent = usingCamera ? "Stop camera" : "Hand gestures";
-  hint();
   $("pose").textContent = message;
   if (status === "error") say(message);
 });
@@ -1066,7 +1044,6 @@ $("celebrate").onclick = () => {
   celebration.play();
 };
 tick();
-hint();
 
 function leave() {
   hands.stop();

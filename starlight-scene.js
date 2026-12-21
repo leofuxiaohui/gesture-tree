@@ -2,7 +2,7 @@
 // the canvas, using the same projection for the focusable gift buttons (6 to 12).
 import {TOP} from "./starlight-boxes.js";
 import {snowfall} from "./starlight-snow.js";
-import {ORNAMENTS, ornamentSprites, effects, petalfall} from "./starlight-extras.js";
+import {ORNAMENTS, ornamentSprites, effects} from "./starlight-extras.js";
 
 const tau = Math.PI * 2;
 // A color part of the way to another, as #rrggbb.
@@ -46,6 +46,32 @@ const RIDGES = {star: (angle, t) => .22 + .78*Math.abs(Math.cos(2.5*angle + Math
 const LEAN = {wonky: t => .24*(1 - t)**2.2 - .05*Math.sin((1 - t)*Math.PI)};
 export const SHAPES = Object.keys(SHAPE_WIDTH);
 const TURNS = 4.3;   // the garland's turns, top to bottom; a spiral tree's lights follow them
+const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k*k*(3 - 2*k);
+
+// The galaxy styles (Snow & sky, Style; the owner, 2026-12-21: "your new styles are feels very cheap. we need to be more
+// tasteful. can we make it more like galaxy?"): a near-black sky of fine stars and a few out-of-focus ones, and a
+// spiral galaxy of dust on the ground round the tree, its inner stars turning faster. Each style has its five dusts.
+const GALAXIES = {
+  1: ["#ffd98a", "#f3b86b", "#a6dcae", "#ffad8f", "#fff4dd"],   // Gold galaxy
+  2: ["#ffb3c8", "#ffd2ad", "#ff8fb3", "#fff0f5", "#e8a9ff"],   // Rose galaxy
+  3: ["#b9a3ff", "#93aefc", "#e0b8ff", "#f3eeff", "#86dcff"],   // Violet nebula
+};
+const seeded = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+const FLOOR = (rand => Array.from({length: 3000}, (_, i) => {
+  const d = .1 + 1.3*rand()**.8;
+  return {d, a: (i % 2)*Math.PI + 2.1*Math.log(d/.1) + (rand() - .5)*(rand() < .8 ? .7 : 4), y: (rand() - .5)*.03,
+          tint: Math.floor(rand()*5), s: .0034 + rand()**3*.011, tw: rand()*tau};
+}))(seeded(77));
+const FIELD = (rand => Array.from({length: 420}, () => ({x: rand(), y: rand(), tint: Math.floor(rand()*5), s: .7 + rand()**2*2.2,
+                                                          tw: rand()*tau, sp: .4 + rand()*1.4})))(seeded(31));
+const BOKEH = (rand => Array.from({length: 9}, () => ({x: rand(), y: rand()*.8, r: .018 + rand()*.03, tint: Math.floor(rand()*5),
+                                                        tw: rand()*tau})))(seeded(5));
+// The tree builds itself when it opens (the owner, 2026-12-21, after a galaxy tree: "when you open this page, you can
+// see how the tree is assembled. i want the similar effect"), in seconds from the first frame: the lights turn as a
+// galaxy on the ground, seen from above; from 0.7 s they rise, the foot first, coiling round as they climb, while the
+// view comes down level; the garland, the ornaments and the gifts follow them up; at 3.9 s the star lands and a band
+// of light runs down the tree. With less motion, or in a test (unless it asks), the tree is simply there.
+const INTRO = 4.6;
 
 // Cache the soft falloff of each point. Bright cores stay sharp at phone resolution.
 function sprite(color, type) {
@@ -57,6 +83,7 @@ function sprite(color, type) {
   const stops = ball
     ? [[0,"#fff"],[.17,"#ffffffa3"],[.33,color],[.64,color],[.94,"#280718b0"],[1,"#ffe6b1"]]
     : type === "halo" ? [[0,color],[.2,color+"88"],[.5,color+"28"],[1,color+"00"]]
+    : type === "bokeh" ? [[0,color+"30"],[.72,color+"3a"],[.86,color+"20"],[1,color+"00"]]
     : [[0,color],[.19,color+"ee"],[.32,color+"77"],[.55,color+"23"],[1,color+"00"]];
   for (const [n, col] of stops) gradient.addColorStop(n, col);
   if (ball) {
@@ -127,7 +154,7 @@ const FLIGHT = Array.from({length: 12}, (_, i) => {
 export function scene(canvas, gifts, state, paint, starButton) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d");
-  const snow = snowfall(), petals = petalfall(), sky = effects(calm), trims = ornamentSprites();
+  const snow = snowfall(), sky = effects(calm), trims = ornamentSprites();
   let points, shape, wide, spiral, lean = () => 0;
   // Celebrate (starlight-show.js): state.form is {key, pts}, the points of a number or the greeting, and the stars fly
   // from where they are (or from the shape before) into it; formMix is how far they are from their usual place.
@@ -135,6 +162,8 @@ export function scene(canvas, gifts, state, paint, starButton) {
   let width, height, span, center, giftSize, theme, lights, halos, balls, ratio = 1;
   let elapsed = 0, mix = 0, last = 0, pending = 0;
   const white = sprite("#fffefa"), gold = sprite("#ffbc45","halo");
+  let born = calm || (navigator.webdriver && !window.__intro) ? -1e9 : null, waved = false;
+  let galaxy = null, dusts, bokehs, field, fieldKey;
 
   function resize() {
     width = canvas.clientWidth;
@@ -143,10 +172,16 @@ export function scene(canvas, gifts, state, paint, starButton) {
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     ctx.setTransform(ratio,0,0,ratio,0,0);
-    const top = document.querySelector("#night h1").getBoundingClientRect().bottom - canvas.getBoundingClientRect().top;
-    const bottom = document.querySelector("#hint").getBoundingClientRect().top - canvas.getBoundingClientRect().top;
-    center = (top + bottom) / 2;
+    // The tree has the middle, from under the top buttons to the foot of the screen (the owner, 2026-12-21: "more space
+    // to showcase the tree in the middle"). Where the greeting reaches the middle, as on a phone, it starts under it.
+    const at = canvas.getBoundingClientRect(), bar = document.querySelector("#night .top").getBoundingClientRect();
+    const corner = document.querySelector("#corner")?.getBoundingClientRect();
+    let top = bar.bottom - at.top + Math.max(12, height*.02);
+    if (corner && corner.right - at.left > width*.42) top = Math.max(top, corner.bottom - at.top + 8);
+    const bottom = height - Math.max(22, height*.045);
     span = Math.min((bottom - top) * .79, width * 1.03);
+    // A narrow screen leaves room the tree can't use: most of it goes above the star, so the tree stands low.
+    center = (top + bottom) / 2 + Math.max(0, (bottom - top) - span/.79)*.3;
     giftSize = Math.max(44, Math.min(80, span * .144));
     canvas.parentElement.style.setProperty("--size", giftSize + "px");
     invalidate();
@@ -167,39 +202,51 @@ export function scene(canvas, gifts, state, paint, starButton) {
     ctx.fill();
   }
 
-  // A ridged gold star. Project the two pyramids sharing its outline,
-  // painting the farther facets first as it turns edge-on.
-  function star(x,y,r,phase) {
-    const turn = phase * .32;
-    const c = Math.cos(turn), s = Math.sin(turn);
-    glow(gold,x,y,r*3.4,.75);
-    glow(gold,x,y,r*1.6,.9);
-    const corners = [];
-    for (let i=0; i<10; i++) {
-      const a = i * tau / 10, len = i % 2 ? .45 : 1;
-      corners.push([Math.sin(a)*len, -Math.cos(a)*len]);
+  // The star on top (the owner, 2026-12-21: "redo the star on the top to make it more lighter and beatiful"): a pale
+  // star with a white-hot heart, soft round points and fine rays of light, breathing a little, in a warm haze.
+  const RAYS = [[-Math.PI/4, 4.8, .05, .5], [Math.PI/4, 4.8, .05, .5], [0, 2.7, .035, .4], [Math.PI/2, 2.7, .035, .4]];
+  const outline = new Path2D();
+  for (let i = 0; i < 10; i++) {
+    const a = i*tau/10, len = i % 2 ? .43 : 1;
+    outline[i ? "lineTo" : "moveTo"](Math.sin(a)*len, -Math.cos(a)*len);
+  }
+  outline.closePath();
+  function star(x, y, r, phase, alpha = 1) {
+    if (alpha <= 0) return;
+    ctx.globalCompositeOperation = "lighter";
+    glow(gold, x, y, r*4.4, .4*alpha);
+    glow(white, x, y, r*2, .42*alpha);
+    for (const [angle, reach, thin, strength] of RAYS) {
+      const a = angle + Math.sin(phase*.23)*.06, len = r*reach*(1 + .08*Math.sin(phase*1.3 + angle*3));
+      const dx = Math.cos(a), dy = Math.sin(a), wx = -dy*thin*r, wy = dx*thin*r;
+      const fade = ctx.createLinearGradient(x - dx*len, y - dy*len, x + dx*len, y + dy*len);
+      fade.addColorStop(0, "rgba(255,240,205,0)");
+      fade.addColorStop(.5, "rgba(255,248,228," + strength*alpha + ")");
+      fade.addColorStop(1, "rgba(255,240,205,0)");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = fade;
+      ctx.beginPath();
+      ctx.moveTo(x - dx*len, y - dy*len); ctx.lineTo(x + wx, y + wy); ctx.lineTo(x + dx*len, y + dy*len); ctx.lineTo(x - wx, y - wy);
+      ctx.closePath(); ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    const faces = [];
-    for (const depth of [-.34,.34]) {
-      for (let i=0; i<10; i++) {
-        const [ax,ay] = corners[i], [bx,by] = corners[(i+1)%10];
-        const nx = depth*(by-ay), ny = depth*(ax-bx), nz = ax*by-ay*bx;
-        const toward = nz*c-nx*s;
-        if (toward * depth <= 0) continue;
-        const light = (.62*toward - .68*(nx*c+nz*s) - .4*ny)*Math.sign(depth)/Math.hypot(nx,ny,nz);
-        faces.push({z:depth*c-(ax+bx)*s, light, depth, ax, ay, bx, by});
-      }
-    }
-    ctx.strokeStyle = "#ffe29d";
-    ctx.lineWidth = .55;
-    for (const f of faces.sort((a,b) => a.z-b.z)) {
-      ctx.fillStyle = 'hsl(42 100% ' + (67+29*f.light) + '%)';
-      ctx.beginPath(); ctx.moveTo(x+r*f.depth*s,y);
-      ctx.lineTo(x+r*f.ax*c,y+r*f.ay); ctx.lineTo(x+r*f.bx*c,y+r*f.by); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-    }
-    glow(white,x,y,r*.63,.86);
+    const breathe = r*(1 + .035*Math.sin(phase*1.7));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(breathe, breathe);
+    const body = ctx.createRadialGradient(0, -.06, 0, 0, 0, 1);
+    body.addColorStop(0, "#ffffff"); body.addColorStop(.42, "#fffaea"); body.addColorStop(1, "#ffe2a6");
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = "#ffd88a";
+    ctx.shadowBlur = r*.8*ratio;
+    ctx.fillStyle = ctx.strokeStyle = body;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = .16;
+    ctx.fill(outline);
+    ctx.stroke(outline);
+    ctx.restore();
+    ctx.globalCompositeOperation = "lighter";
+    glow(white, x, y, r*.6, .9*alpha);
   }
 
   // Fireworks (Tree settings): a rocket climbs from the snow and bursts into sparks in the tree's colors that
@@ -209,7 +256,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
   let nextShell = 0;
   function launch(x, y) {
     if (shells.length > 8) shells.shift();
-    const floor = center + .502*span*state.zoom/100;
+    const floor = center + .502*span;
     const tint = [1, 2, 3, 4, 5][Math.floor(Math.random()*5)];
     const sparks = Array.from({length: 72}, (_, i) => {
       const a = (i + Math.random()*.6) / 72 * tau;
@@ -275,13 +322,13 @@ export function scene(canvas, gifts, state, paint, starButton) {
     }
     if (state.turn) state.angle += state.turn * dt;   // two fingers up turn the tree (starlight.js)
     if (state.coast) {   // and when they let go it slows to a stop in about a second
-      state.turn *= Math.exp(-dt*3.5);
+      state.turn *= Math.exp(-wall*3.5);   // by the clock, so a slow phone's frames don't drag it out
       if (Math.abs(state.turn) < .02) state.turn = 0, state.coast = false;
     }
     // A tipped tree stays as it was left (the owner, 2026-12-21: "make the rotation more flexible like wrapplay");
     // a double tap on the sky, or Home, sets state.level and it eases back level.
     if (state.level) {
-      state.tilt *= Math.exp(-dt*(calm ? 14 : 6));
+      state.tilt *= Math.exp(-wall*(calm ? 14 : 6));
       if (Math.abs(state.tilt) < .002) state.tilt = 0, state.level = false;
     }
     // The lights leave at once and slow as they land (most of the way in 0.9 s). Reversing partway through the
@@ -295,10 +342,17 @@ export function scene(canvas, gifts, state, paint, starButton) {
     if (w > 1.2) state.wave = 0;
     const front = w*1.3 - .15;
     const lit = h => w > 1.2 ? 0 : calm ? Math.max(0, 1-w)*.9 : Math.exp(-(((h-front)/.08)**2));
-    const size = span * state.zoom/100;
+    const size = span;
     const cx = width/2, cy = center;
     const sin = Math.sin(state.angle), cos = Math.cos(state.angle);
-    const ts = Math.sin(state.tilt || 0), tc = Math.cos(state.tilt || 0);
+    if (born === null) born = now;
+    const age = (now - born)/1000, building = age < INTRO;
+    // Seen from above the galaxy at first, the view comes down level as the tree rises.
+    const above = building ? .95*(1 - smooth(age/3.8)) : 0;
+    const tilt = Math.min(1.25, (state.tilt || 0) + above);
+    const ts = Math.sin(tilt), tc = Math.cos(tilt);
+    // How far a part of the tree at height t (0 top, 1 foot) has come in, lag seconds behind the lights.
+    const rise = (t, lag) => building ? smooth((age - 1.5 - lag - (1 - t)*2)/.5) : 1;
     // Tip a point of the tree (across, down from its middle and toward you, in the tree's units, already turned with
     // it) by the tilt, then project it: sets vx and vy from the middle and vz, its depth, and returns its perspective.
     // Level, it's the projection the tree always had.
@@ -355,26 +409,53 @@ export function scene(canvas, gifts, state, paint, starButton) {
       lean = LEAN[shape] || (() => 0);
     }
     ctx.clearRect(0,0,width,height);
-    // Violet nebula has petals in place of snow (the owner, 2026-12-21, from WrapPlay's 紫樱星河).
-    if (state.backdrop === 2) petals(ctx, width, height, elapsed, state.snowfall);
-    else snow(ctx, width, height, elapsed, state.flakes, state.snowfall);
+    if (galaxy !== (GALAXIES[state.backdrop] ? state.backdrop : 0)) {
+      galaxy = GALAXIES[state.backdrop] ? state.backdrop : 0;
+      dusts = galaxy && GALAXIES[galaxy].map(c => sprite(c));
+      bokehs = galaxy && GALAXIES[galaxy].map(c => sprite(c, "bokeh"));
+    }
+    const shown = building ? smooth(age/1.6) : 1;
+    if (galaxy) {   // the far stars, twinkling, and a few soft out-of-focus ones drifting
+      ctx.globalCompositeOperation = "lighter";
+      const unit = Math.min(width, height);
+      for (const b of BOKEH) glow(bokehs[b.tint], ((b.x + elapsed*.004) % 1.1 - .05)*width, b.y*height, b.r*unit, .55 + .3*Math.sin(elapsed*.5 + b.tw));
+      // Most far stars are drawn once into their own layer, at a steady glow; one in five twinkles on top.
+      if (fieldKey !== galaxy + "/" + width + "x" + height) {
+        fieldKey = galaxy + "/" + width + "x" + height;
+        field = Object.assign(document.createElement("canvas"), {width: Math.ceil(width*ratio), height: Math.ceil(height*ratio)});
+        const g = field.getContext("2d");
+        g.setTransform(ratio, 0, 0, ratio, 0, 0);
+        g.globalCompositeOperation = "lighter";
+        FIELD.forEach((f, i) => { if (i % 5) { g.globalAlpha = .5; const r = f.s*1.9; g.drawImage(dusts[f.tint], f.x*width - r, f.y*height - r, r*2, r*2); } });
+      }
+      ctx.globalAlpha = 1;
+      ctx.drawImage(field, 0, 0, width, height);
+      for (let i = 0; i < FIELD.length; i += 5) {
+        const f = FIELD[i];
+        glow(dusts[f.tint], f.x*width, f.y*height, f.s*2.1, (.25 + .75*Math.sin(elapsed*f.sp + f.tw)**2)*.9);
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+    snow(ctx, width, height, elapsed, state.flakes, state.snowfall);
     ctx.globalCompositeOperation = "lighter";
     fireworks(dt, moving);
     sky.draw(ctx, wall, elapsed, width, height, !!state.meteors && moving, glow, lights[3], gold, sparkle);
     ctx.globalCompositeOperation = "lighter";
     view(0, .502, 0);
     const floor = cy + vy*size, flat = 1 + 3.5*Math.abs(ts);   // seen from above or below, the glow on the snow is rounder
-    glow(halos[1],cx,floor,size*.62,.53*tree,size*.11*flat);
-    glow(halos[2],cx,floor,size*.38,.38*tree,size*.05*flat);
-    glow(halos[0],cx,cy+size*.2,size*.45,.38*tree,size*.6);
+    glow(halos[1],cx,floor,size*.62,.53*tree*shown,size*.11*flat);
+    glow(halos[2],cx,floor,size*.38,.38*tree*shown,size*.05*flat);
+    glow(halos[0],cx,cy+size*.2,size*.45,.38*tree*rise(.5, 0),size*.6);
     glow(halos[1],cx,cy,size*.94,.56*mix*(1-formMix),size*.52);
-    // Rose galaxy's gold dust on the ground round the tree (WrapPlay's 粉金星河), turning with it.
-    if (state.backdrop === 1 && tree > 0) {
-      for (let i = 0; i < 220; i++) {
-        const a = i*2.39996 + state.angle*.35, r = .2 + .75*((i*.618034) % 1)**.7;
-        view(Math.sin(a)*r, .5 + .02*Math.sin(i), Math.cos(a)*r);
-        const twinkle = .45 + .55*Math.sin(elapsed*1.7 + i*1.3)**2;
-        glow(gold, cx + vx*size, cy + vy*size, size*(.006 + .006*(i%3)), tree*twinkle*.75);
+    // The galaxy on the ground, turning with the tree and on its own, the inner stars faster.
+    if (galaxy) {
+      const fade = shown*(1 - .7*formMix)*(.35 + .65*tree);
+      for (const q of FLOOR) {
+        const a = q.a + state.angle + elapsed*.04*(.4/(q.d + .25));
+        const d = view(Math.sin(a)*q.d, .502 + q.y, Math.cos(a)*q.d);
+        const x = cx + vx*size, y = cy + vy*size;
+        if (x < -9 || x > width + 9 || y < -9 || y > height + 9) continue;
+        glow(dusts[q.tint], x, y, Math.max(1.2, q.s*size*d), fade*(.62 + .38*Math.sin(elapsed*1.2 + q.tw)));
       }
     }
     const swirl = Math.sin(mix*Math.PI);
@@ -383,17 +464,28 @@ export function scene(canvas, gifts, state, paint, starButton) {
     const layer = (lo, hi) => {
     for (let i = 0; i < state.density; i++) {
       const p = points[i];
-      const perspective = tree ? view(p.x*cos+p.z*sin, p.y-.507, p.z*cos - p.x*sin) : 1;
+      let X = p.x*cos + p.z*sin, Y = p.y - .507, Z = p.z*cos - p.x*sin, bend = p.lean, come = 1;
+      if (building && tree) {
+        // On the ground in the galaxy's arms until its turn, then up round the tree to its place.
+        const d = Math.hypot(p.u, p.v), start = .7 + (1 - p.y)*2 + p.phase/tau*.35, turn = .5 + .3/(d + .2);
+        come = smooth((age - start)/1.2);
+        if (come < 1) {
+          const from = Math.atan2(p.v, p.u) + Math.min(age, start)*turn, to = Math.atan2(p.x, p.z);
+          const a = from + (((to - from) % tau + tau) % tau + tau)*come + state.angle, r = d*1.05*(1 - come) + Math.hypot(p.x, p.z)*come;
+          X = Math.sin(a)*r; Z = Math.cos(a)*r; Y = .502 + (p.y - 1.009)*come; bend *= come;
+        }
+      }
+      const perspective = tree ? view(X, Y, Z) : 1;
       const deep = mix ? fly(p.sx, p.sy, p.sz) : 1;
       const z = tree*vz + mix*.4*fz;
       if (z <= lo || z > hi) continue;
-      const near = Math.max(.1, Math.min(1,.58 + vz*2.25));
-      let px = tree*(cx + size*(vx + p.lean)) + mix*fx + size*swirl*p.w*.46;
+      const near = Math.max(.1, Math.min(1,.58 + vz*2.25))*come + .85*(1 - come);   // on the ground, all of the galaxy shows
+      let px = tree*(cx + size*(vx + bend)) + mix*fx + size*swirl*p.w*.46;
       let py = tree*(cy + size*vy) + mix*fy + size*.35*swirl*(p.u-.5*p.v);
       const flicker = .78 + .22 * Math.sin(elapsed*2.5+p.phase);
       const boost = lit(p.y)*tree;
-      let alpha = (tree*near + mix*(.62 + .38*Math.min(1, deep))) * flicker;
-      let r = Math.max(1.1, p.size * size * (tree*perspective + mix*1.75*deep));
+      let alpha = (tree*near*(.55 + .45*come) + mix*(.62 + .38*Math.min(1, deep))) * flicker;
+      let r = Math.max(1.1, p.size * size * (tree*perspective*(.7 + .3*come) + mix*1.75*deep));
       if (formMix && formTo) {   // flying into Celebrate's shape, with a little shimmer
         let [tx, ty] = shapeAt(formTo, i);
         if (formFrom && ease < 1) { const [ox, oy] = shapeAt(formFrom, i); tx = ox + (tx - ox)*ease; ty = oy + (ty - oy)*ease; }
@@ -418,7 +510,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
         if (vz <= lo || vz > hi) continue;
         const x = cx + (vx + lean(t))*size;
         const y = cy + vy*size;
-        const bright = (.09 + .88*Math.max(0,z+.14))*tree*Math.min(1,t*3.8) + lit(t)*tree;
+        const bright = ((.09 + .88*Math.max(0,z+.14))*tree*Math.min(1,t*3.8) + lit(t)*tree)*rise(t, .7);
         glow(lights[4],x,y,size*.008,bright*.78);
         if (i%7===0) {
           glow(bulb,x,y,size*.043,bright*.84);
@@ -439,9 +531,10 @@ export function scene(canvas, gifts, state, paint, starButton) {
         const y = cy + vy*size;
         const tint = [5,4,5,3,1][i%5];
         const r = size*(.008 + .008*(i%3)/2)*d;
-        glow(halos[tint],x,y,r*3,.55*tree);
+        const hung = tree*rise(t, .9);
+        glow(halos[tint],x,y,r*3,.55*hung);
         ctx.globalCompositeOperation = "source-over";
-        glow(balls[tint],x,y,r,tree);
+        glow(balls[tint],x,y,r,hung);
         ctx.globalCompositeOperation = "lighter";
       }
       // The other ornaments (the owner, 2026-12-21, from WrapPlay's 圣诞挂饰): candy canes, stockings, gingerbread men
@@ -457,7 +550,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
           if (vz <= lo || vz > hi) continue;
           const x = cx + (vx + lean(t))*size, y = cy + vy*size, s = size*.046*d*(.85 + .15*((i*7) % 3)/2);
           ctx.globalCompositeOperation = "source-over";
-          ctx.globalAlpha = tree*Math.min(1, .55 + Math.cos(a)*.6);
+          ctx.globalAlpha = tree*rise(t, .9)*Math.min(1, .55 + Math.cos(a)*.6);
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(Math.sin(elapsed*1.4 + i + k)*.12);
@@ -495,7 +588,8 @@ export function scene(canvas, gifts, state, paint, starButton) {
       // Scattered, the gifts fly out with the stars, bigger, and tumble as they go (the owner, 2026-12-20).
       const deep = mix ? fly(...FLIGHT[i]) : 1;
       const x = tree*tx + mix*fx, y = tree*ty + mix*fy, z = tree*tz + mix*.4*fz;
-      const scale = (tree*perspective*grow + mix*1.2*deep) * few * (1 - formMix);
+      const g = rise(h, 1), pop = g*(1 + .3*Math.sin(g*Math.PI));   // each gift pops in as the lights reach it
+      const scale = (tree*perspective*grow*pop + mix*1.2*deep) * few * (1 - formMix);
       const tumble = calm ? 0 : mix;
       const lift = button.matches(":hover,:focus-visible,.aim") ? 1.22 : 1;
       button.style.transform = 'translate('+x+'px,'+y+'px) translate(-50%,-50%) scale('+scale+') rotate('+(Math.sin(a)*9 + tumble*Math.sin(elapsed*.7 + i)*40)+'deg)';
@@ -525,19 +619,22 @@ export function scene(canvas, gifts, state, paint, starButton) {
     ctx.globalCompositeOperation = "source-over";
     if (formMix > .5) {   // in Celebrate's shapes the star makes way
       if (starButton) starButton.hidden = true;
-      if (moving || state.wave || state.turn || state.level || shells.length || sky.busy() || formMix < 1 || formT < 1) invalidate();
+      if (moving || building || state.wave || state.turn || state.level || shells.length || sky.busy() || formMix < 1 || formT < 1) invalidate();
       return;
     }
     view(0, -.542, 0);
-    const starY = cy+size*vy*tree, starR = Math.max(15,size*.063), starX = cx + lean(0)*size*tree;
+    // The star lands last, from a little above, and sends the band of light down the tree.
+    const land = building ? smooth((age - 3.9)/.55) : 1;
+    if (building && !waved && age > 4.3) { waved = true; state.wave = performance.now(); }
+    const starY = cy + size*(vy*tree - .2*(1 - land)), starR = Math.max(15,size*.063), starX = cx + lean(0)*size*tree;
     if (w < .3) glow(gold, starX, starY, starR*(3.4 + 4*(.3-w)), (.3-w)*3);
-    star(starX, starY, starR, elapsed);
+    star(starX, starY, starR*(1 + .5*(1 - land)), elapsed, land);
     if (starButton) {
-      starButton.hidden = tree < .5;
+      starButton.hidden = tree < .5 || land < .5;
       starButton.style.transform = 'translate('+starX+'px,'+starY+'px) translate(-50%,-50%)';
       starButton.style.width = starButton.style.height = Math.max(44, starR*2.6) + 'px';
     }
-    if (moving || state.wave || state.turn || state.level || shells.length || sky.busy() || (formMix > 0 && formMix < 1)) invalidate();
+    if (moving || building || state.wave || state.turn || state.level || shells.length || sky.busy() || (formMix > 0 && formMix < 1)) invalidate();
   }
 
   // A gift as a polaroid: its picture on a white card, the card's size the box's, turned a little as it swings.
@@ -570,6 +667,6 @@ export function scene(canvas, gifts, state, paint, starButton) {
   invalidate.sleigh = () => { sky.sleigh(); invalidate(); };            // Snow & sky, Effects
   invalidate.shower = () => { sky.shower(width); invalidate(); };
   invalidate.size = () => [width, height];
-  invalidate.busy = () => Boolean(sky.busy());   // an effect is in the sky (scripts/uat/gesture_tree_wrapplay.py reads it)   // a tap on the sky (starlight.js)   // the title changed size: find the space between it and the hint again
+  invalidate.busy = () => Boolean(sky.busy());   // an effect is in the sky (scripts/uat/gesture_tree_wrapplay.py reads it)
   return invalidate;
 }
