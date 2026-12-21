@@ -1,5 +1,5 @@
 <body>
-<main id="night" data-theme="pine" aria-label="Gesture Tree">
+<main id="night" data-theme="pine" data-backdrop="1" aria-label="Gesture Tree">
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <defs>
       <path id="cross" d="M6 6l12 12M6 18 18 6"/>
@@ -97,31 +97,21 @@
   <div id="notice" role="status"></div>
   <dialog id="controls" aria-labelledby="settingsTitle">
     <header><h2 id="settingsTitle">Tree settings</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
+    <!-- Three tabs, each thing once (the owner, 2026-12-21: "review the setting flow ... reduce repeat things and make it
+         simpler"). The greeting is written by tapping it, the music plays from its top button, and the background
+         brings the tree's colors: Galaxy, the start, or the snowy Village. -->
     <div class="tabs" role="tablist" aria-label="Settings">
       <button role="tab" id="tabTree" aria-controls="paneTree" aria-selected="true">Tree</button>
-      <button role="tab" id="tabTrims" aria-controls="paneTrims" aria-selected="false" tabindex="-1">Ornaments</button>
-      <button role="tab" id="tabSky" aria-controls="paneSky" aria-selected="false" tabindex="-1">Snow &amp; sky</button>
-      <button role="tab" id="tabMusic" aria-controls="paneMusic" aria-selected="false" tabindex="-1">Music</button>
+      <button role="tab" id="tabTrims" aria-controls="paneTrims" aria-selected="false" tabindex="-1">Decorations</button>
+      <button role="tab" id="tabSky" aria-controls="paneSky" aria-selected="false" tabindex="-1">Sky &amp; music</button>
     </div>
     <div class="panes">
       <div class="pane" role="tabpanel" id="paneTree" aria-labelledby="tabTree">
-        <label class="words">Greeting<input id="ownWords" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
-        <p class="group" id="colorsLabel">Colors</p>
-        <div id="themes" role="group" aria-labelledby="colorsLabel">
-          <button data-color="pine" aria-pressed="true">Pine</button>
-          <button data-color="berry" aria-pressed="false">Berry</button>
-          <button data-color="ice" aria-pressed="false">Frost</button>
-          <button data-color="gold" aria-pressed="false">Gold</button>
-          <button data-color="candy" aria-pressed="false">Candy cane</button>
-          <button data-color="midnight" aria-pressed="false">Midnight</button>
-          <button data-color="snow" aria-pressed="false">Snow white</button>
-          <button data-color="plum" aria-pressed="false">Sugarplum</button>
-        </div>
         <p class="group" id="shapeLabel">Shape</p>
         <div id="shapes" class="shapes" role="group" aria-labelledby="shapeLabel">
-          <button data-shape="classic" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 20h14Z"/></svg><span>Classic</span></button>
+          <button data-shape="classic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 20h14Z"/></svg><span>Classic</span></button>
           <button data-shape="tiered" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 8 9h8ZM12 7 6.5 14h11ZM12 11 5 20h14Z"/></svg><span>Tiered</span></button>
-          <button data-shape="spiral" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 9 6l6 2-8 3 10 3-12 3 14 3"/></svg><span>Spiral</span></button>
+          <button data-shape="spiral" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 9 6l6 2-8 3 10 3-12 3 14 3"/></svg><span>Spiral</span></button>
           <button data-shape="slim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 8.5 20h7Z"/></svg><span>Slim</span></button>
           <button data-shape="round" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7 8 4.5 13 5 20h14c.5-7-2-12-7-17Z"/></svg><span>Round</span></button>
           <button data-shape="topiary" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 9a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 17a5 2.6 0 1 0 0 3"/></svg><span>Topiary</span></button>
@@ -130,20 +120,19 @@
         </div>
         <label><span>Gifts <output id="countShown" for="count">6</output></span><input id="count" type="range" min="6" max="12" step="1" value="6"></label>
         <label>Lights<input id="density" type="range" min="2000" max="12000" step="500" value="8000"></label>
+        <p class="group" id="lightsLabel">Light colors</p>
+        <div class="tints" role="group" aria-labelledby="lightsLabel">
+          <label>Main<input id="lightMain" type="color" value="#7fcf95"></label>
+          <label>Accent<input id="lightAccent" type="color" value="#ffc966"></label>
+          <button id="lightReset" hidden>Background colors</button>
+        </div>
       </div>
-      <!-- Ornaments, light colors and the photos (the owner, 2026-12-21, from WrapPlay's 圣诞挂饰, 灯光配色 and 照片设置). -->
       <div class="pane" role="tabpanel" id="paneTrims" aria-labelledby="tabTrims" hidden>
-        <label>Baubles<input id="baubles" type="range" min="0" max="100" value="50"></label>
+        <label>Baubles<input id="baubles" type="range" min="0" max="100" value="14"></label>
         <label>Candy canes<input id="canes" type="range" min="0" max="100" value="0"></label>
         <label>Stockings<input id="stockings" type="range" min="0" max="100" value="0"></label>
         <label>Gingerbread<input id="ginger" type="range" min="0" max="100" value="0"></label>
         <label>Snowflakes<input id="snowflakes" type="range" min="0" max="100" value="0"></label>
-        <p class="group" id="lightsLabel">Light colors</p>
-        <div class="tints" role="group" aria-labelledby="lightsLabel">
-          <label>Main<input id="lightMain" type="color" value="#21df9a"></label>
-          <label>Accent<input id="lightAccent" type="color" value="#ffdc85"></label>
-          <button id="lightReset">Theme colors</button>
-        </div>
         <p class="group" id="ringLabel">Photos</p>
         <div id="ringChoice" class="chips" role="group" aria-labelledby="ringLabel">
           <button data-ring="0" aria-pressed="true">On the tree</button><button data-ring="1" aria-pressed="false">Circling it</button>
@@ -154,22 +143,14 @@
         </div>
       </div>
       <div class="pane" role="tabpanel" id="paneSky" aria-labelledby="tabSky" hidden>
-        <!-- Scene styles, each a sky and its colors (the owner, 2026-12-21: "i like these different style with background
-             and themes"): the snowy village, and three galaxies of fine stars ("can we make it more like galaxy?"). -->
-        <p class="group" id="styleLabel">Style</p>
+        <p class="group" id="styleLabel">Background</p>
         <div id="backdrops" class="styles" role="group" aria-labelledby="styleLabel">
-          <button data-backdrop="0" aria-pressed="true"><i></i>Snowy village</button>
-          <button data-backdrop="1" aria-pressed="false"><i></i>Gold galaxy</button>
-          <button data-backdrop="2" aria-pressed="false"><i></i>Rose galaxy</button>
-          <button data-backdrop="3" aria-pressed="false"><i></i>Violet nebula</button>
-        </div>
-        <p class="group" id="flakesLabel">Snowflakes</p>
-        <div id="flakes" class="chips" role="group" aria-labelledby="flakesLabel">
-          <button data-flakes="3" aria-pressed="false">Tiny</button><button data-flakes="0" aria-pressed="false">Small</button><button data-flakes="1" aria-pressed="true">Medium</button><button data-flakes="2" aria-pressed="false">Large</button><button data-flakes="4" aria-pressed="false">Huge</button>
+          <button data-backdrop="1" aria-pressed="true"><i></i>Galaxy</button>
+          <button data-backdrop="0" aria-pressed="false"><i></i>Village</button>
         </div>
         <p class="group" id="snowLabel">Snowfall</p>
         <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
-          <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="false">Light</button><button data-snowfall="0" aria-pressed="true">Steady</button><button data-snowfall="3" aria-pressed="false">Heavy</button><button data-snowfall="2" aria-pressed="false">Blizzard</button>
+          <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="true">Light</button><button data-snowfall="0" aria-pressed="false">Steady</button><button data-snowfall="3" aria-pressed="false">Heavy</button><button data-snowfall="2" aria-pressed="false">Blizzard</button>
         </div>
         <label><span>Fireworks <output id="fireworksShown" for="fireworks">Few</output></span><input id="fireworks" type="range" min="0" max="100" step="25" value="25"></label>
         <p class="group" id="effectsLabel">Effects</p>
@@ -178,16 +159,9 @@
           <button id="sleigh">Santa’s sleigh ▸</button><button id="shower">Star shower ▸</button>
         </div>
         <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
-      </div>
-      <div class="pane" role="tabpanel" id="paneMusic" aria-labelledby="tabMusic" hidden>
         <label>Music box<select id="tune"></select></label>
-        <label>Volume<input id="volume" type="range" min="0" max="100" value="40"></label>
-        <div class="actions">
-          <button class="pill" id="song">Choose music</button>
-          <button class="pill" id="play">Play</button>
-          <input type="file" accept="audio/*" id="audioFile" hidden>
-        </div>
-        <div class="track"><span id="track">Music box</span><button id="revert" hidden>Use music box</button></div>
+        <div class="track"><span id="track">Music box</span><button id="song">Your own song</button><button id="revert" hidden>Use music box</button></div>
+        <input type="file" accept="audio/*" id="audioFile" hidden>
       </div>
     </div>
     <div class="foot">

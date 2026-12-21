@@ -67,35 +67,62 @@ export function ornamentSprites() {
   return out;
 }
 
-// Santa's sleigh and two reindeer as a white glowing outline, drawn once (WrapPlay's 圣诞老人撒礼物).
+// Santa's sleigh and two leaping reindeer in gold (the owner, 2026-12-21: "the santa's sleigh looks too bad - need
+// to make it more tasteful and pretty"): soft gold silhouettes with a fine bright edge, and a star at each tip, like
+// a constellation. Drawn once, 620 by 170, facing right.
+const REINDEER = "M8 50C14 46 20 45 28 46C46 42 66 41 84 44C90 40 94 34 97 28C99 24 103 22 107 23C112 24 118 27 " +
+  "124 29C127 30 127 34 123 34C117 35 111 35 106 36C102 41 101 47 101 52C106 54 112 54 118 51L121 54C115 59 107 61 " +
+  "99 60C104 64 110 68 113 74L109 76C104 70 97 66 90 63C76 64 60 64 48 62C40 66 28 72 14 78L11 75C22 68 30 63 36 59" +
+  "C28 61 18 61 6 62L6 58C14 56 22 54 26 52C18 53 12 53 8 50Z";
+const ANTLERS = "M104 24C100 16 94 10 86 6M97 15L93 5M91 10L82 11M108 23C108 14 111 8 117 3M109 13L116 11";
+const SLEIGH = "M24 54C16 48 18 38 26 38C33 38 35 47 30 53C33 67 38 78 50 84L140 84C157 84 167 73 171 58" +
+  "C150 61 120 63 92 62Z";
+const SACK = "M54 62C46 44 54 27 72 22C90 27 98 44 92 62Z";
+const SANTA = "M98 62C97 47 104 39 116 39C128 39 136 47 137 62Z";
+const HAT = "M107 27C109 15 121 9 133 11C141 13 145 19 147 25L141 23C136 19 128 20 124 27Z";
 export function sleighSprite() {
-  const [c, g] = canvas(420, 140);
-  g.strokeStyle = "#fffaf0"; g.fillStyle = "#fffaf0"; g.lineCap = "round"; g.lineJoin = "round";
-  g.shadowColor = "#fff2c4"; g.shadowBlur = 10;
-  g.lineWidth = 5;
-  // the sleigh: a curled body on a runner, Santa with his sack
-  g.beginPath(); g.moveTo(20, 70); g.quadraticCurveTo(22, 104, 60, 104); g.lineTo(130, 104); g.quadraticCurveTo(150, 102, 150, 80);
-  g.lineTo(150, 72); g.stroke();
-  g.beginPath(); g.moveTo(10, 122); g.lineTo(140, 122); g.quadraticCurveTo(160, 122, 160, 108); g.stroke();
-  g.beginPath(); g.moveTo(50, 104); g.lineTo(46, 122); g.moveTo(118, 104); g.lineTo(122, 122); g.stroke();
-  g.beginPath(); g.ellipse(70, 60, 26, 22, 0, 0, tau); g.fill();                    // the sack
-  g.beginPath(); g.ellipse(116, 62, 15, 20, 0, 0, tau); g.fill();                   // Santa
-  g.beginPath(); g.arc(118, 36, 11, 0, tau); g.fill();
-  g.beginPath(); g.moveTo(108, 30); g.lineTo(122, 12); g.lineTo(128, 30); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(130, 60); g.lineTo(160, 44); g.stroke();                  // his arm, waving
-  // the reins and two reindeer
-  g.lineWidth = 2.5; g.beginPath(); g.moveTo(150, 74); g.quadraticCurveTo(220, 92, 300, 76); g.stroke();
-  for (const x of [250, 350]) {
-    g.lineWidth = 5;
-    g.beginPath(); g.ellipse(x, 78, 26, 11, 0, 0, tau); g.fill();
-    g.beginPath(); g.moveTo(x + 20, 72); g.lineTo(x + 34, 52); g.stroke();             // neck
-    g.beginPath(); g.ellipse(x + 38, 49, 9, 6, -.3, 0, tau); g.fill();              // head
-    g.lineWidth = 3;
-    g.beginPath(); g.moveTo(x + 34, 44); g.lineTo(x + 28, 28); g.moveTo(x + 30, 34); g.lineTo(x + 22, 30);
-    g.moveTo(x + 40, 44); g.lineTo(x + 46, 28); g.moveTo(x + 44, 34); g.lineTo(x + 52, 30); g.stroke();
-    g.lineWidth = 4;
-    g.beginPath(); g.moveTo(x - 16, 86); g.lineTo(x - 26, 106); g.moveTo(x - 8, 88); g.lineTo(x - 4, 108);
-    g.moveTo(x + 10, 88); g.lineTo(x + 20, 104); g.moveTo(x + 18, 86); g.lineTo(x + 30, 100); g.stroke();
+  const [c, g] = canvas(620, 170);
+  g.lineCap = "round"; g.lineJoin = "round";
+  const stars = [];
+  // one shape: a soft gold fill, then a fine bright edge with a little glow
+  const shape = (d, at, fill = true) => {
+    const path = new Path2D(d);
+    g.save(); g.translate(...at);
+    if (fill) {
+      const body = g.createLinearGradient(0, 0, 0, 100);
+      body.addColorStop(0, "#ffdf9a5c"); body.addColorStop(1, "#e7a94a33");
+      g.fillStyle = body; g.fill(path);
+    }
+    g.shadowColor = "#ffc35c"; g.shadowBlur = 6;
+    g.strokeStyle = "#ffe7b0"; g.lineWidth = fill ? 1.4 : 1.6; g.stroke(path);
+    g.restore();
+  };
+  const line = (d, at, width = 1.6) => { g.save(); g.translate(...at); g.shadowColor = "#ffc35c"; g.shadowBlur = 6;
+    g.strokeStyle = "#ffe7b0"; g.lineWidth = width; g.stroke(new Path2D(d)); g.restore(); };
+  // the sleigh: a curled runner, a scrolled body, Santa with his hat falling back, his sack of presents
+  const s = [12, 32];
+  line("M10 100H160C180 100 188 92 186 82C184 74 174 74 174 82M50 84L44 100M132 84L138 100", s, 1.8);
+  shape(SACK, s); shape(SANTA, s); shape(HAT, s);
+  g.save(); g.translate(...s); g.shadowColor = "#ffc35c"; g.shadowBlur = 6; g.strokeStyle = "#ffe7b0"; g.lineWidth = 1.4;
+  g.fillStyle = "#ffdf9a5c"; g.beginPath(); g.arc(116, 31, 8, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
+  shape(SLEIGH, s);
+  line("M132 50C146 48 158 48 170 48", s, 1.4);   // his arm, out to the reins
+  stars.push([s[0] + 147, s[1] + 26, 2.8], [s[0] + 72, s[1] + 21, 2.2], [s[0] + 26, s[1] + 42, 2.2], [s[0] + 180, s[1] + 79, 2.2],
+             [s[0] + 10, s[1] + 100, 1.6]);
+  // the reins, fine and a little slack
+  g.save(); g.globalAlpha = .6; line("M182 80C240 96 290 92 334 82M434 80C460 88 482 86 504 78", [0, 0], 1); g.restore();
+  // two reindeer, the second a little ahead and higher
+  for (const [x, y] of [[300, 30], [462, 20]]) {
+    shape(REINDEER, [x, y]);
+    line(ANTLERS, [x, y], 1.4);
+    stars.push([x + 86, y + 6, 1.8], [x + 93, y + 5, 1.5], [x + 117, y + 3, 1.8], [x + 82, y + 11, 1.4], [x + 126, y + 32, x < 400 ? 2.6 : 1.4]);
+  }
+  // the stars: a soft gold glow and a bright point
+  for (const [x, y, r] of stars) {
+    const glow = g.createRadialGradient(x, y, 0, x, y, r * 3.4);
+    glow.addColorStop(0, "#fff7e0"); glow.addColorStop(.3, "#ffd27a88"); glow.addColorStop(1, "#ffc35c00");
+    g.fillStyle = glow; g.beginPath(); g.arc(x, y, r * 3.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fffdf6"; g.beginPath(); g.arc(x, y, r * .55, 0, Math.PI * 2); g.fill();
   }
   return c;
 }
@@ -154,7 +181,7 @@ export function effects(calm) {
         const k = ride.t / span;
         if (k > 1.25) ride = null;
         else {
-          const w = Math.min(380, width * .42), h = w / 3;
+          const w = Math.min(560, width * .55), h = w * sleigh.height / sleigh.width;
           const x = ride.dir > 0 ? -w + (width + w * 2) * k : width + w - (width + w * 2) * k;
           const y = height * (.2 - .08 * Math.sin(Math.PI * k)) + Math.sin(ride.t * 3) * 4;
           if (k < 1) {

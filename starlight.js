@@ -3,7 +3,7 @@ import {show} from "./starlight-show.js";
 import {music, SONGS} from "./starlight-music.js";
 import {handControls} from "./starlight-hands.js";
 import {boxes} from "./starlight-boxes.js";
-import {THEMES, SHAPES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, link, picture, shorten, shortNow, hex} from "./starlight-mine.js";
+import {THEMES, SHAPES, USUAL, season, greetingFor, clean, saved, keep, fromLink, link, picture, shorten, shortNow, hex} from "./starlight-mine.js";
 
 const $ = id => document.getElementById(id);
 // A playable tree file (Save playable tree, starlight-keep.js) carries the tree, its maker's photos and their words,
@@ -12,11 +12,12 @@ const KEPT = window.TreeKept || null;
 const file = path => window.TreeFiles?.[path] || path;
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
                hold:false, scattered:false, spin:18, density:8000, count:6, fireworks:25, turn:0, tilt:0,
-               shape:"classic", flakes:1, snowfall:0,   // the snow: the card maker's Medium and Steady (starlight-snow.js)
+               shape:"spiral", flakes:1, snowfall:1,   // the snow: the card maker's Medium flakes, falling Light
                // From WrapPlay's tree (the owner, 2026-12-21): the ornaments (0 to 100; baubles 50 is the usual 68), the
-               // scene's style, the photos circling and their frames, shooting stars, the countdown, your light colors.
-               baubles:50, canes:0, stockings:0, ginger:0, snowflakes:0, backdrop:0, ring:0, frame:0, meteors:0, countdown:1,
-               lightMain:"", lightAccent:"", form:null, level:false};
+               // background (Galaxy to start: "make galaxy as the default one"), the photos circling and their frames,
+               // shooting stars, the countdown, and the light colors (the background's own to start).
+               baubles:14, canes:0, stockings:0, ginger:0, snowflakes:0, backdrop:1, ring:0, frame:0, meteors:0, countdown:1,
+               lightMain:"#7fcf95", lightAccent:"#ffc966", form:null, level:false};
 // Gifts 1 to 6 hold the pictures made for the Gesture Tree (off the site since 2026-12-20) in its box colors
 // (captions as in workshop/starlight.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold this tree's own.
 const fromGestureTree = [
@@ -309,7 +310,6 @@ document.addEventListener("keydown", event => {
 const sound = music((playing,error) => {
   label($("music"), playing ? "Pause music" : "Play music");
   $("music").setAttribute("aria-pressed", playing);
-  $("play").textContent = playing ? "Pause" : "Play";
   if (error) {
     $("track").textContent = error;
     if (!$("controls").open) say(error);
@@ -323,12 +323,13 @@ $("tune").onchange = () => {
   if ($("revert").hidden) $("track").textContent = "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
   persist();
 };
-$("music").onclick = $("play").onclick = sound.toggle;
+$("music").onclick = sound.toggle;
 $("song").onclick = () => $("audioFile").click();
 function setSong(file) {
   $("track").textContent = file?.name || "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
   $("tune").disabled = !!file;
   $("revert").hidden = !file;
+  $("song").hidden = Boolean(file);
   $("audioFile").value = "";
   sound.setFile(file);
 }
@@ -336,26 +337,34 @@ $("audioFile").onchange = event => setSong(event.target.files[0]);
 $("revert").onclick = () => setSong(null);
 for (const input of document.querySelectorAll("#controls input[type=range]")) {
   input.oninput = () => {
-    if (input.id === "volume") sound.setVolume(input.valueAsNumber/100);
-    else state[input.id] = input.valueAsNumber;
+    state[input.id] = input.valueAsNumber;
     if (input.id === "count") countGifts();
     if (input.id === "fireworks") $("fireworksShown").value = ["Off", "Few", "Some", "More", "Many"][input.valueAsNumber/25];
     redraw();
     persist();
   };
 }
+// The palette under the lights: Pine (the 8 colors were cut, 2026-12-21); a link made before keeps its own.
 function theme(value) {
   state.theme = $("night").dataset.theme = value;
-  for (const button of $("themes").children) button.setAttribute("aria-pressed", button.dataset.color === value);
   tints();
   redraw();
   persist();
 }
-// Your own light colors (Ornaments): the pickers show the colors' own until you pick; Theme colors goes back to them.
+// The light colors (Tree): the background brings its own (the owner, 2026-12-21: "no need to show ... 8 different
+// colors"), pick your own over them, and Background colors puts its own back.
+const BACKGROUNDS = {0: {main: "", accent: ""}, 1: {main: "#7fcf95", accent: "#ffc966"}};   // Village, Galaxy
 function tints() {
   $("lightMain").value = state.lightMain || palettes[state.theme][1];
   $("lightAccent").value = state.lightAccent || palettes[state.theme][4];
-  $("lightReset").hidden = !state.lightMain && !state.lightAccent;
+  const own = BACKGROUNDS[state.backdrop] || BACKGROUNDS[1];
+  $("lightReset").hidden = state.lightMain === own.main && state.lightAccent === own.accent;
+}
+function backgroundColors() {
+  const own = BACKGROUNDS[state.backdrop] || BACKGROUNDS[1];
+  state.lightMain = own.main;
+  state.lightAccent = own.accent;
+  tints();
 }
 for (const id of ["lightMain", "lightAccent"]) $(id).oninput = () => {
   state[id] = hex($(id).value);
@@ -364,15 +373,12 @@ for (const id of ["lightMain", "lightAccent"]) $(id).oninput = () => {
   persist();
 };
 $("lightReset").onclick = () => {
-  state.lightMain = state.lightAccent = "";
-  tints();
+  backgroundColors();
   redraw();
   persist();
 };
-for (const button of $("themes").children) button.onclick = () => theme(button.dataset.color);
-// Shape, snowflakes and snowfall: one of each, pressed like the colors.
-// Then the scene's style, the photos (on the tree or circling it), their frames, shooting stars and the countdown.
-const CHOICES = {shapes: "shape", flakes: "flakes", snowfall: "snowfall", backdrops: "backdrop", ringChoice: "ring",
+// Shape and snowfall: one of each. Then the background, the photos (on the tree or circling it), and their frames.
+const CHOICES = {shapes: "shape", snowfall: "snowfall", backdrops: "backdrop", ringChoice: "ring",
                  frameChoice: "frame"};
 function choose(group, value) {
   const key = CHOICES[group];
@@ -394,39 +400,25 @@ function flip(id, on) {
 }
 for (const id in SWITCHES) $(id).onclick = () => flip(id, !state[SWITCHES[id]]);
 for (const group in CHOICES) for (const button of $(group).children) button.onclick = () => choose(group, button.dataset[CHOICES[group]]);
-// A style is a sky with its own colors, and the tree, ornaments and snow that suit it; change any of them after. The
-// three galaxies (the owner, 2026-12-21: "can we make it more like galaxy?", after a galaxy tree) wind their lights
-// round a spiral tree in soft colors, with few baubles; their dust and stars are drawn in starlight-scene.js.
-const STYLES = [
-  {theme: "pine", shape: "classic", main: "", accent: "", trims: [50, 0, 0, 0, 0], snowfall: 0},
-  {theme: "pine", shape: "spiral", main: "#7fcf95", accent: "#ffc966", trims: [14, 0, 0, 0, 0], snowfall: 1},
-  {theme: "plum", shape: "spiral", main: "#f28fb3", accent: "#ffb0c8", trims: [14, 0, 0, 0, 0], snowfall: 1},
-  {theme: "midnight", shape: "spiral", main: "#9d86f0", accent: "#c4b0ff", trims: [14, 0, 0, 0, 0], snowfall: 1},
-];
-const TRIMS = ["baubles", "canes", "stockings", "ginger", "snowflakes"];
+// The background: Galaxy or the snowy Village, each with its own light colors (the owner, 2026-12-21: "only showing
+// two tree background ... make galaxy as the default one"). The shape and the decorations stay as you set them.
 for (const button of $("backdrops").children) button.onclick = () => {
-  const style = STYLES[Number(button.dataset.backdrop)];
   choose("backdrops", button.dataset.backdrop);
-  theme(style.theme);
-  choose("shapes", style.shape);
-  state.lightMain = style.main;
-  state.lightAccent = style.accent;
-  tints();
-  choose("snowfall", style.snowfall);
-  TRIMS.forEach((id, i) => { $(id).value = style.trims[i]; $(id).oninput(); });
+  backgroundColors();
+  redraw();
+  persist();
 };
 $("sleigh").onclick = () => redraw.sleigh();
 $("shower").onclick = () => redraw.shower();
 $("reset").onclick = () => {
   theme("pine");
-  choose("shapes", "classic");
-  choose("flakes", 1);
-  choose("snowfall", 0);
-  for (const [group, usual] of [["backdrops", 0], ["ringChoice", 0], ["frameChoice", 0]]) choose(group, usual);
+  choose("shapes", "spiral");
+  state.flakes = 1;
+  choose("snowfall", 1);
+  for (const [group, usual] of [["backdrops", 1], ["ringChoice", 0], ["frameChoice", 0]]) choose(group, usual);
   flip("meteors", 0);
   flip("countdownOn", 1);
-  state.lightMain = state.lightAccent = "";
-  tints();
+  backgroundColors();
   state.angle = 0;
   state.tilt = 0;
   for (const input of document.querySelectorAll("#controls input[type=range]")) {
@@ -441,7 +433,7 @@ $("reset").onclick = () => {
 };
 
 // Your tree: its greeting, its settings kept on this device, a link that opens it, a picture of it, and the star.
-const RANGES = ["count", "density", "fireworks", "spin", "volume", "baubles", "canes", "stockings", "ginger", "snowflakes"];
+const RANGES = ["count", "density", "fireworks", "spin", "baubles", "canes", "stockings", "ginger", "snowflakes"];
 const usual = greetingFor(season());
 state.words = "";
 let restoring = true;
@@ -470,13 +462,8 @@ function fitTitle() {
 function setWords(words, typing) {
   state.words = clean(words);
   $("words").textContent = state.words || usual;
-  if (!typing) $("ownWords").value = state.words;
   fitTitle();
 }
-// The greeting can be written in Tree settings too, and the tree's title follows each letter.
-$("ownWords").placeholder = usual;
-$("ownWords").oninput = () => { setWords($("ownWords").value, true); persist(); };
-$("ownWords").onkeydown = event => { if (event.key === "Enter") $("ownWords").blur(); };
 addEventListener("resize", fitTitle);
 document.fonts?.ready.then(fitTitle);
 $("words").onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("words").click(); } };
@@ -496,14 +483,16 @@ function openTree(tree) {
   restoring = true;
   if (THEMES.includes(tree.theme)) theme(tree.theme);
   if (SHAPES.includes(tree.shape)) choose("shapes", tree.shape);
-  if ([0, 1, 2, 3, 4].includes(tree.flakes)) choose("flakes", tree.flakes);
+  if ([0, 1, 2, 3, 4].includes(tree.flakes)) state.flakes = tree.flakes;
   if ([-1, 0, 1, 2, 3].includes(tree.snowfall)) choose("snowfall", tree.snowfall);
-  if ([0, 1, 2, 3].includes(tree.backdrop)) choose("backdrops", tree.backdrop);
+  if ([0, 1, 2, 3].includes(tree.backdrop)) choose("backdrops", Math.min(1, tree.backdrop));   // 2 and 3: galaxies cut 2026-12-21
   for (const [group, key] of [["ringChoice", "ring"], ["frameChoice", "frame"]]) if ([0, 1].includes(tree[key])) choose(group, tree[key]);
   for (const id in SWITCHES) if ([0, 1].includes(tree[SWITCHES[id]])) flip(id, tree[SWITCHES[id]]);
-  state.lightMain = hex(tree.lightMain);
-  state.lightAccent = hex(tree.lightAccent);
-  tints();
+  if ("lightMain" in tree || "lightAccent" in tree) {
+    state.lightMain = hex(tree.lightMain);
+    state.lightAccent = hex(tree.lightAccent);
+    tints();
+  } else backgroundColors();   // a tree that never picked: its background's own
   for (const id of RANGES) if (Number.isFinite(tree[id])) { $(id).value = tree[id]; $(id).oninput(); }
   if (Number.isInteger(tree.tune) && tree.tune >= -1 && tree.tune < SONGS.length) { $("tune").value = tree.tune; sound.choose(tree.tune); }
   if ($("revert").hidden) $("track").textContent = "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
@@ -529,11 +518,11 @@ function visit(on) {
 $("makeOwn").onclick = () => {
   location.assign(KEPT ? "https://agentclassroom.dev/art/gesture-tree" : "https://agentclassroom.dev/art/gesture-tree");
 };
-openTree(KEPT ? KEPT.tree || {} : SENT ? fromLink() : saved());
+openTree(KEPT ? KEPT.tree || {} : SENT ? {...USUAL, ...fromLink()} : saved());
 if (SENT) visit(true);
 addEventListener("hashchange", () => {
   if (!location.hash) return;
-  openTree({theme: "pine", shape: "classic", count: 6, fireworks: FIREWORKS, ...fromLink()});
+  openTree({...USUAL, ...fromLink()});
   visit(true);
 });
 

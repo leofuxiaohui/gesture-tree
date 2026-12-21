@@ -129,27 +129,15 @@ body { background: #020c1d; color: #fffbef; }
 #controls label > span { white-space: nowrap; }
 #night #controls select { width: 65%; min-height: 40px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--line); background: #fff9ee; color: #1f2b3a; font: 500 15px system-ui, sans-serif; cursor: pointer; }
 #controls input[type=range] { width: auto; flex: 0 1 65%; min-width: 0; }
-#night #controls #ownWords { min-height: 40px; margin-bottom: 10px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff9ee; color: #1f2b3a; font: 500 16px system-ui, sans-serif; cursor: text; }
-#ownWords::placeholder { color: #7b8794; }
 #controls p.group { margin: 6px 0 5px; color: #fff9ee; font-size: 15px; }
-#night #themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
-#night #themes button { border: 1px solid var(--line); border-radius: 12px; font-size: 13px; line-height: 1.2; padding: 6px 3px; }
-#night :is(#themes, .chips, #shapes) [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); border-color: var(--cream); }
+#night :is(.chips, #shapes) [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); border-color: var(--cream); }
 #night .chips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin-bottom: 8px; }
 #night .chips button { min-width: 0; min-height: 38px; padding: 0 2px; border: 1px solid var(--line); border-radius: 19px; font-size: 14px; }
-#themes button::before { content: ""; display: block; height: 24px; border-radius: 6px; background: linear-gradient(145deg,#112d43,#129579,#ffdf93); margin-bottom: 5px; }
-#themes [data-color=berry]::before { background: linear-gradient(145deg,#461940,#cd3256,#ffdc90); }
-#themes [data-color=ice]::before { background: linear-gradient(145deg,#122869,#759be4,#d6ffff); }
-#themes [data-color=gold]::before { background: linear-gradient(145deg,#3a2410,#e39a2f,#fff0c4); }
-#themes [data-color=candy]::before { background: repeating-linear-gradient(135deg,#e2283f 0 7px,#fff3f1 7px 14px); }
-#themes [data-color=midnight]::before { background: linear-gradient(145deg,#120b3c,#7458f2,#d7ccff); }
-#themes [data-color=snow]::before { background: linear-gradient(145deg,#41597d,#cfe1f7,#ffffff); }
-#themes [data-color=plum]::before { background: linear-gradient(145deg,#4a1640,#f06bb8,#ffd8ee); }
-#controls .actions:has(#song) { margin-top: 14px; }
 #controls .pill { flex: auto; white-space: nowrap; }
-#controls .track { display: flex; justify-content: space-between; margin-top: 10px; color: #c3d6e6; font-size: 14px; }
+#controls .track { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #c3d6e6; font-size: 14px; }
+#controls .track #track { flex: 1; }
 #track { overflow-wrap: anywhere; max-height: 3em; overflow: auto; }
-#night :is(#reset,#remove,#revert) { flex: none; text-decoration: underline; text-underline-offset: 3px; color: var(--cream); padding: 5px; }
+#night :is(#reset,#remove,#revert,#song) { flex: none; text-decoration: underline; text-underline-offset: 3px; color: var(--cream); padding: 5px; }
 #night #present { background: transparent; padding: 30px 22px 22px; overflow-x: hidden; border: none; box-shadow: none; text-align: center; width: min(400px,96vw,calc(90dvh - 160px)); min-width: min(300px,96vw); }
 /* a polaroid, as on the Gesture Tree (off the site since 2026-12-20) */
 .print { color: #2b2a24; background: #fbf7ec; padding: 14px 14px 12px; border-radius: 4px; position: relative; margin-bottom: 23px; transform: rotate(-2.5deg); box-shadow: 0 18px 50px #0000008c; }
@@ -205,11 +193,8 @@ body { background: #020c1d; color: #fffbef; }
   #night #controls input { min-height: 38px; }
   #night #controls p:not(.group) { display: none; }
   #night #controls p.group { margin: 4px 0 3px; font-size: 14px; }
-  #night #themes button { padding: 4px 2px; }
   #night .chips button { font-size: 13px; }
   #night #shapes button { min-height: 52px; }
-  #night #themes button::before { height: 16px; }
-  #night #controls .actions:has(#song) { margin-top: 7px; }
   #night #controls h2 { font-size: 20px; }
 }
 @media (max-width: 360px) {
@@ -312,24 +297,44 @@ body { background: #020c1d; color: #fffbef; }
 #night #hideVideo { display: block; width: 100%; min-height: 32px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--cream); pointer-events: auto; }
 #night #hideVideo[aria-pressed=true] { background: #ffe6a81c; }
 @media (max-aspect-ratio: 9/10) { #tracking { top: 3px; left: 3px; font-size: 9.5px; padding: 1px 5px; } #night #hideVideo { font-size: 10.5px; min-height: 30px; } }
-/* Four tabs now */
-#controls .tabs { grid-template-columns: repeat(4,1fr); }
-#night #controls .tabs button { font-size: 13.5px; }
-/* Ornaments: the two light colors and the theme's again */
+/* Tree: the two light colors, and the background's again */
 #night #controls .tints { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 #night #controls .tints label { gap: 7px; }
 #night #controls .tints input { width: 40px; min-height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: none; }
 #night #controls #lightReset { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; color: var(--cream); padding: 5px; font-size: 14px; }
-/* Scene styles: a small picture of each sky */
-#night #backdrops { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 8px; }
-#night #backdrops button { border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; line-height: 1.2; padding: 5px 3px 6px; }
-#backdrops i { display: block; height: 30px; border-radius: 7px; margin-bottom: 5px; background: center / cover url(site/art/starlight-sky.webp); }
-/* the galaxies' swatches: fine stars over a glow low down, in each one's dust */
-#backdrops [data-backdrop] i { --dust: #ffd98a; background: radial-gradient(ellipse 70% 32% at 50% 88%, color-mix(in srgb, var(--dust) 55%, transparent), transparent 72%),
-  radial-gradient(circle, var(--dust) 0 .7px, transparent 1.2px) 2px 3px / 9px 8px, radial-gradient(circle, #fff 0 .5px, transparent 1px) 6px 1px / 13px 11px, #040405; }
+/* The two backgrounds: a picture of each sky */
+#night #backdrops { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 8px; }
+#night #backdrops button { border: 1px solid var(--line); border-radius: 14px; font-size: 14px; line-height: 1.2; padding: 6px 6px 8px; }
+#backdrops i { display: block; height: 52px; border-radius: 9px; margin-bottom: 6px; background: center / cover url(site/art/starlight-sky.webp); }
+/* stars scattered at random over a gold glow low down, like the galaxy itself */
+#backdrops [data-backdrop] i { background: radial-gradient(circle at 33% 15%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 53% 32%, #fff 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 7% 37%, #fff 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 43% 67%, #fff 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 62% 76%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 95% 8%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 17% 13%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 20% 48%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 54% 9%, #fff 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 67% 36%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 46% 27%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 26% 48%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 72% 26%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 42% 62%, #fff 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 7% 55%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 85% 28%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 58% 39%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 48% 54%, #ffd98a 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 64% 79%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 39% 55%, #fff 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 19% 13%, #ffd98a 0 1.3px, transparent 2.0px),
+  radial-gradient(circle at 15% 23%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 11% 38%, #ffd98a 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 80% 70%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 37% 71%, #fff 0 0.8px, transparent 1.5px),
+  radial-gradient(circle at 20% 22%, #fff 0 1.3px, transparent 2.0px),
+  radial-gradient(ellipse 80% 38% at 50% 96%, #ffd98a70, #ffd98a00 72%), #040405; }
 #backdrops [data-backdrop="0"] i { background: center / cover url(site/art/starlight-sky.webp); }
-#backdrops [data-backdrop="2"] i { --dust: #ffb3c8; }
-#backdrops [data-backdrop="3"] i { --dust: #b9a3ff; }
 #night #backdrops [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); border-color: var(--cream); }
 /* Effects: two switches and two to play once, in a row of four (two by two on a phone) */
 #night #effects { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
@@ -337,14 +342,12 @@ body { background: #020c1d; color: #fffbef; }
 #night #effects :is(#sleigh, #shower) { border-style: dashed; }
 /* A tab taller than a short laptop's panel scrolls inside it, under the tabs; the panel itself never does. */
 #controls .panes { max-height: calc(93dvh - 272px); overflow-y: auto; overscroll-behavior: contain; }
-@media (max-width: 600px) { #night #backdrops i { height: 20px; } #night #backdrops button { font-size: 12px; } }
-/* The galaxies' skies: near black, warmed a little low down where the galaxy lies; the canvas draws the stars */
-#night:is([data-backdrop="1"], [data-backdrop="2"], [data-backdrop="3"])::before { filter: none; mask-image: none; -webkit-mask-image: none;
+@media (max-width: 600px) { #night #backdrops i { height: 34px; } #night #backdrops button { font-size: 13px; } }
+/* The galaxy's sky: near black, warmed a little low down where the galaxy lies; the canvas draws the stars */
+#night[data-backdrop="1"]::before { filter: none; mask-image: none; -webkit-mask-image: none;
   background: radial-gradient(ellipse 85% 50% at 50% 82%, var(--haze), transparent 72%), #020203; }
-#night:is([data-backdrop="1"], [data-backdrop="2"], [data-backdrop="3"])::after { background: linear-gradient(#0000 70%, #000a); }
+#night[data-backdrop="1"]::after { background: linear-gradient(#0000 70%, #000a); }
 #night[data-backdrop="1"] { --haze: #121a12; }
-#night[data-backdrop="2"] { --haze: #1d0c15; }
-#night[data-backdrop="3"] { --haze: #120c24; }
 /* Celebrate: the buttons step aside; the photos go round the middle; ✕ stops it */
 #night.showing :is(.top, .bottom, #corner) { opacity: 0; pointer-events: none; }
 #corner { transition: opacity .6s; }

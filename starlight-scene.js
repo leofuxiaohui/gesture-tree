@@ -52,9 +52,7 @@ const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k*k*(3 - 2*k);
 // tasteful. can we make it more like galaxy?"): a near-black sky of fine stars and a few out-of-focus ones, and a
 // spiral galaxy of dust on the ground round the tree, its inner stars turning faster. Each style has its five dusts.
 const GALAXIES = {
-  1: ["#ffd98a", "#f3b86b", "#a6dcae", "#ffad8f", "#fff4dd"],   // Gold galaxy
-  2: ["#ffb3c8", "#ffd2ad", "#ff8fb3", "#fff0f5", "#e8a9ff"],   // Rose galaxy
-  3: ["#b9a3ff", "#93aefc", "#e0b8ff", "#f3eeff", "#86dcff"],   // Violet nebula
+  1: ["#ffd98a", "#f3b86b", "#a6dcae", "#ffad8f", "#fff4dd"],   // the Galaxy (Rose and Violet were cut, 2026-12-21)
 };
 const seeded = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 const FLOOR = (rand => Array.from({length: 3000}, (_, i) => {
@@ -214,14 +212,16 @@ export function scene(canvas, gifts, state, paint, starButton) {
   function star(x, y, r, phase, alpha = 1) {
     if (alpha <= 0) return;
     ctx.globalCompositeOperation = "lighter";
-    glow(gold, x, y, r*4.4, .4*alpha);
-    glow(white, x, y, r*2, .42*alpha);
+    // Softer since 2026-12-21 (the owner: "can we make the star less bright?"): a smaller, fainter halo and rays,
+    // a warm gold body in place of a white one, and no white core over it.
+    glow(gold, x, y, r*3.4, .2*alpha);
+    glow(white, x, y, r*1.5, .14*alpha);
     for (const [angle, reach, thin, strength] of RAYS) {
       const a = angle + Math.sin(phase*.23)*.06, len = r*reach*(1 + .08*Math.sin(phase*1.3 + angle*3));
       const dx = Math.cos(a), dy = Math.sin(a), wx = -dy*thin*r, wy = dx*thin*r;
       const fade = ctx.createLinearGradient(x - dx*len, y - dy*len, x + dx*len, y + dy*len);
       fade.addColorStop(0, "rgba(255,240,205,0)");
-      fade.addColorStop(.5, "rgba(255,248,228," + strength*alpha + ")");
+      fade.addColorStop(.5, "rgba(255,240,210," + strength*.5*alpha + ")");
       fade.addColorStop(1, "rgba(255,240,205,0)");
       ctx.globalAlpha = 1;
       ctx.fillStyle = fade;
@@ -234,11 +234,11 @@ export function scene(canvas, gifts, state, paint, starButton) {
     ctx.translate(x, y);
     ctx.scale(breathe, breathe);
     const body = ctx.createRadialGradient(0, -.06, 0, 0, 0, 1);
-    body.addColorStop(0, "#ffffff"); body.addColorStop(.42, "#fffaea"); body.addColorStop(1, "#ffe2a6");
+    body.addColorStop(0, "#fff3d4"); body.addColorStop(.5, "#ffe0a0"); body.addColorStop(1, "#e9b45e");
     ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = alpha;
-    ctx.shadowColor = "#ffd88a";
-    ctx.shadowBlur = r*.8*ratio;
+    ctx.globalAlpha = .9*alpha;
+    ctx.shadowColor = "#ffc35c";
+    ctx.shadowBlur = r*.45*ratio;
     ctx.fillStyle = ctx.strokeStyle = body;
     ctx.lineJoin = "round";
     ctx.lineWidth = .16;
@@ -246,7 +246,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
     ctx.stroke(outline);
     ctx.restore();
     ctx.globalCompositeOperation = "lighter";
-    glow(white, x, y, r*.6, .9*alpha);
+    glow(gold, x, y, r*.5, .16*alpha);
   }
 
   // Fireworks (Tree settings): a rocket climbs from the snow and bursts into sparks in the tree's colors that

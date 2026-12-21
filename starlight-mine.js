@@ -19,16 +19,20 @@ export function clean(words) {
 }
 
 // Version 2 starts fireworks at Few (on a tap); a tree kept before it had Off only because Off was the start then.
+// Version 3 starts on the Galaxy (2026-12-21): a tree kept before it had the Village, the classic shape, Steady
+// snow, 50 baubles and a color theme because those were the start then, so they go and the new start shows.
+const LOOK = ["theme", "backdrop", "lightMain", "lightAccent", "shape", "flakes", "snowfall", "baubles"];
 export function saved() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (!s || typeof s !== "object") return {};
-    if (s.v !== 2) delete s.fireworks;
+    if (s.v !== 2 && s.v !== 3) delete s.fireworks;
+    if (s.v !== 3) for (const key of LOOK) delete s[key];
     return s;
   } catch { return {}; }
 }
 export function keep(tree) {
-  try { localStorage.setItem(KEY, JSON.stringify({...tree, v: 2})); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({...tree, v: 3})); return true; } catch { return false; }
 }
 export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
@@ -51,6 +55,10 @@ const MORE = [["n", "flakes", 1, v => [0, 1, 2, 3, 4].includes(v)], ["w", "snowf
               ["y", "countdown", 1, v => [0, 1].includes(v)]];
 // Your own light colors, as six hex digits ("" is the colors' own).
 const COLORS = [["a", "lightMain"], ["u", "lightAccent"]];
+// What a link leaves out, it has as these (the start before 2026-12-21: a link never names the usual), so a sent tree
+// opens as it was made, whatever this page starts with now.
+export const USUAL = {theme: "pine", shape: "classic", count: 6, fireworks: FIREWORKS, lightMain: "", lightAccent: "",
+                      ...Object.fromEntries(MORE.map(([, key, usual]) => [key, usual]))};
 export const hex = v => /^#[0-9a-f]{6}$/.test(String(v)) ? String(v) : "";
 export function fromLink(hash = location.hash) {
   const q = new URLSearchParams(hash.replace(/^#/, "")), out = {};
