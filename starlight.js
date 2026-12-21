@@ -50,6 +50,20 @@ const gifts = surprises.map(([color], i) => {
 let drawBoxes;
 const redraw = scene($("lights"), gifts, state, (places, ratio) => drawBoxes?.(places, ratio), $("star"));
 window.__tree = {state, redraw};   // for the UATs (scripts/uat/gesture_tree_wrapplay.py)
+// The opening (the owner, 2026-12-21: "can we first show the tree formation, then show other texts like merry christmas
+// and function buttons?"): the tree builds alone, and as its star lands the greeting writes itself in and the buttons
+// fade in (starlight.css). A tap, a key or a move of the mouse brings them at once; with less motion they're there.
+function opened() {
+  if (!$("night").classList.contains("opening")) return;
+  $("night").classList.replace("opening", "opened");
+  wake();
+}
+if (matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.webdriver && !window.__intro)) $("night").classList.remove("opening");
+else {
+  redraw.built = opened;
+  for (const type of ["pointerdown", "keydown", "pointermove"]) addEventListener(type, opened, {passive: true});
+  setTimeout(opened, 8000);   // whatever happens to the drawing
+}
 const giftCount = () => state.count;
 function countGifts() {
   gifts.forEach((el,i) => el.setAttribute("aria-label","Open gift " + (i+1) + " of " + giftCount()));
@@ -347,36 +361,27 @@ for (const input of document.querySelectorAll("#controls input[type=range]")) {
 // The palette under the lights: Pine (the 8 colors were cut, 2026-12-21); a link made before keeps its own.
 function theme(value) {
   state.theme = $("night").dataset.theme = value;
-  tints();
   redraw();
   persist();
 }
-// The light colors (Tree): the background brings its own (the owner, 2026-12-21: "no need to show ... 8 different
-// colors"), pick your own over them, and Background colors puts its own back.
+// The light colors: the background brings its own (the owner, 2026-12-21: "no need to show ... 8 different colors";
+// then "simplfy some functions like light color", so the pickers went). A tree made with its own colors keeps them.
 const BACKGROUNDS = {0: {main: "", accent: ""}, 1: {main: "#7fcf95", accent: "#ffc966"}};   // Village, Galaxy
-function tints() {
-  $("lightMain").value = state.lightMain || palettes[state.theme][1];
-  $("lightAccent").value = state.lightAccent || palettes[state.theme][4];
-  const own = BACKGROUNDS[state.backdrop] || BACKGROUNDS[1];
-  $("lightReset").hidden = state.lightMain === own.main && state.lightAccent === own.accent;
-}
 function backgroundColors() {
   const own = BACKGROUNDS[state.backdrop] || BACKGROUNDS[1];
   state.lightMain = own.main;
   state.lightAccent = own.accent;
-  tints();
 }
-for (const id of ["lightMain", "lightAccent"]) $(id).oninput = () => {
-  state[id] = hex($(id).value);
-  tints();
+// The decorations (Extras): each on or off, at an amount that looks right; a tree made before keeps its own amount.
+const TRIMS = {baubles: 14, canes: 50, stockings: 50, ginger: 50, snowflakes: 50};
+const START = {baubles: 14, canes: 0, stockings: 0, ginger: 0, snowflakes: 0};
+function trim(key, amount) {
+  state[key] = amount;
+  $("trims").querySelector(`[data-trim="${key}"]`).setAttribute("aria-pressed", amount > 0);
   redraw();
   persist();
-};
-$("lightReset").onclick = () => {
-  backgroundColors();
-  redraw();
-  persist();
-};
+}
+for (const button of $("trims").children) button.onclick = () => trim(button.dataset.trim, state[button.dataset.trim] > 0 ? 0 : TRIMS[button.dataset.trim]);
 // Shape and snowfall: one of each. Then the background, the photos (on the tree or circling it), and their frames.
 const CHOICES = {shapes: "shape", snowfall: "snowfall", backdrops: "backdrop", ringChoice: "ring",
                  frameChoice: "frame"};
@@ -416,6 +421,7 @@ $("reset").onclick = () => {
   state.flakes = 1;
   choose("snowfall", 1);
   for (const [group, usual] of [["backdrops", 1], ["ringChoice", 0], ["frameChoice", 0]]) choose(group, usual);
+  for (const key in START) trim(key, START[key]);
   flip("meteors", 0);
   flip("countdownOn", 1);
   backgroundColors();
@@ -433,7 +439,7 @@ $("reset").onclick = () => {
 };
 
 // Your tree: its greeting, its settings kept on this device, a link that opens it, a picture of it, and the star.
-const RANGES = ["count", "density", "fireworks", "spin", "baubles", "canes", "stockings", "ginger", "snowflakes"];
+const RANGES = ["count", "fireworks", "spin"];
 const usual = greetingFor(season());
 state.words = "";
 let restoring = true;
@@ -442,6 +448,7 @@ function myTree() {
                 backdrop: state.backdrop, ring: state.ring, frame: state.frame, meteors: state.meteors, countdown: state.countdown,
                 lightMain: state.lightMain, lightAccent: state.lightAccent};
   for (const id of RANGES) tree[id] = $(id).valueAsNumber;
+  for (const key in TRIMS) tree[key] = state[key];
   tree.tune = Number($("tune").value);
   return tree;
 }
@@ -484,16 +491,17 @@ function openTree(tree) {
   if (THEMES.includes(tree.theme)) theme(tree.theme);
   if (SHAPES.includes(tree.shape)) choose("shapes", tree.shape);
   if ([0, 1, 2, 3, 4].includes(tree.flakes)) state.flakes = tree.flakes;
-  if ([-1, 0, 1, 2, 3].includes(tree.snowfall)) choose("snowfall", tree.snowfall);
+  // Snow is None, Light or Heavy since 2026-12-21: a tree made with Steady gets Light, and a Blizzard Heavy.
+  if ([-1, 0, 1, 2, 3].includes(tree.snowfall)) choose("snowfall", {0: 1, 2: 3}[tree.snowfall] ?? tree.snowfall);
   if ([0, 1, 2, 3].includes(tree.backdrop)) choose("backdrops", Math.min(1, tree.backdrop));   // 2 and 3: galaxies cut 2026-12-21
   for (const [group, key] of [["ringChoice", "ring"], ["frameChoice", "frame"]]) if ([0, 1].includes(tree[key])) choose(group, tree[key]);
   for (const id in SWITCHES) if ([0, 1].includes(tree[SWITCHES[id]])) flip(id, tree[SWITCHES[id]]);
   if ("lightMain" in tree || "lightAccent" in tree) {
     state.lightMain = hex(tree.lightMain);
     state.lightAccent = hex(tree.lightAccent);
-    tints();
   } else backgroundColors();   // a tree that never picked: its background's own
   for (const id of RANGES) if (Number.isFinite(tree[id])) { $(id).value = tree[id]; $(id).oninput(); }
+  for (const key in TRIMS) if (Number.isFinite(tree[key]) && tree[key] >= 0 && tree[key] <= 100) trim(key, tree[key]);
   if (Number.isInteger(tree.tune) && tree.tune >= -1 && tree.tune < SONGS.length) { $("tune").value = tree.tune; sound.choose(tree.tune); }
   if ($("revert").hidden) $("track").textContent = "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
   setWords(tree.words || "");

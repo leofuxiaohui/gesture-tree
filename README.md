@@ -9,7 +9,7 @@ A Christmas tree you steer with your hand. Wave an open palm and it scatters int
 ## See it
 
 <table>
-<tr><td width="50%" align="center" valign="top"><img src="docs/looks.webp" alt="The tree in each of its eight colors, then its eight shapes"><br><b>Make it yours</b>: eight colors and eight shapes</td><td width="50%" align="center" valign="top"><img src="docs/sky.webp" alt="Snowfall turned up to a blizzard, then a firework"><br><b>Snow and fireworks</b>, from the settings</td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/looks.webp" alt="The tree on the Galaxy and in the Village, then its eight shapes"><br><b>Make it yours</b>: two backgrounds and eight shapes</td><td width="50%" align="center" valign="top"><img src="docs/sky.webp" alt="Snow turned up to heavy, then a firework"><br><b>Snow and fireworks</b>, from the settings</td></tr>
 <tr><td width="50%" align="center" valign="top"><img src="docs/gifts.webp" alt="A gift opens with its picture and caption, then the next one"><br><b>Open a gift</b>: a picture and a caption in each</td><td width="50%" align="center" valign="top"><img src="docs/phone.webp" alt="On a phone, the tree turns and scatters into stars" width="180"><br><b>On a phone</b>: drag, tap, scatter</td></tr>
 </table>
 
@@ -19,7 +19,7 @@ A Christmas tree you steer with your hand. Wave an open palm and it scatters int
 - **Scatter and gather** the lights: *Scatter stars*, or an open palm and a fist.
 - **Open the gifts**: six under the tree, up to twelve, each with a picture and a caption.
 - **Play carols**: six public-domain carols on a music box, piano and strings.
-- **Make it yours**: 8 colors, 8 shapes, snow, fireworks and your own greeting. Your settings stay in your browser.
+- **Make it yours**: two backgrounds, 8 shapes, decorations, snow, fireworks and your own greeting. Your settings stay in your browser.
 - **Share it**: a link that holds your tree, or a saved picture.
 
 ## Hand gestures
@@ -42,6 +42,7 @@ No framework and no build step: plain JavaScript modules, one canvas, and three.
 flowchart LR
     page["index.html<br/>the page"] --> main["starlight.js<br/>wires it together"]
     main --> scene["starlight-scene.js<br/>tree and galaxy:<br/>one point cloud"]
+    scene --> gpu["starlight-gpu.js<br/>87,000 points<br/>on the graphics card"]
     scene --> boxes["starlight-boxes.js<br/>3D gift boxes<br/>(three.js)"]
     scene --> snow["starlight-snow.js<br/>snowfall"]
     main --> music["starlight-music.js<br/>six carols"]
@@ -52,8 +53,8 @@ flowchart LR
     hands -- "palm · fist · V · point · pinch" --> main
 ```
 
-- **One point cloud.** The tree and the galaxy are the same 12,000 points. Scattering moves each point from its place on the tree to its place in a spiral galaxy, and back. Each frame, the points are turned in 3D and projected onto a 2D canvas (`starlight-scene.js`).
-- **Gifts in depth.** three.js draws each gift box once into its own tile of an off-screen sheet. The scene paints those tiles into the canvas in depth order, so lights in front of a box glow over it. Without WebGL, the gifts stay flat paper parcels.
+- **One point cloud, on the graphics card.** The tree and the galaxy are the same points: 84,000 on a laptop and 29,000 on a phone, plus the far stars, at 60 frames a second. A 2D canvas drew 12,000 at about 40. Scattering moves each point from its place on the tree to its place in a spiral galaxy, and back. Each frame a WebGL vertex shader turns the points in 3D and projects them (`starlight-gpu.js`). Without WebGL, `starlight-scene.js` draws 8,000 of them on the canvas instead.
+- **Gifts in depth.** three.js draws each gift box once into its own tile of an off-screen sheet. The scene paints those tiles into the canvas, and the same tiles go into a depth mask on the graphics card, so a light behind a box is hidden and one in front glows over it. Without WebGL, the gifts stay flat paper parcels.
 - **Hands in a worker.** `starlight-hands.js` doubles as its own Web Worker. Only after you allow the camera does it load [MediaPipe's gesture recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) and send frames to it off the main thread. A pinch isn't a built-in pose: it's the gap between thumb and index finger. A pose must hold for a moment before it acts, so a one-frame misread does nothing.
 - **A small band.** Each carol is written as bars of chords and notes (`starlight-music.js`). The band plays the tune on music box bells, broken chords on piano and a soft string pad, with a little give in time and loudness (`starlight-band.js`).
 

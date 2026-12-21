@@ -106,9 +106,9 @@ body { background: #020c1d; color: #fffbef; }
 #intro dd { margin: 0; }
 #night #start { margin-top: 6px; width: 100%; }
 #night #controls { width: min(372px,94vw); margin-right: max(3vw,env(safe-area-inset-right)); }
-/* Three tabs, Tree, Snow & sky and Music, in place of one long list (the owner, 2026-12-20: "any UI improvement for the
+/* Two tabs, Look and Extras, in place of one long list (the owner, 2026-12-20: "any UI improvement for the
    setting"); the hint and Reset sit under every tab. */
-#controls .tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 16px; background: #ffffff12; }
+#controls .tabs { display: grid; grid-template-columns: repeat(2,1fr); gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 16px; background: #ffffff12; }
 #night #controls .tabs button { min-height: 40px; padding: 0 4px; border: 0; border-radius: 12px; background: none; color: #c3d6e6; font-size: 14px; font-weight: 600; justify-content: center; }
 #night #controls .tabs [aria-selected=true] { background: var(--cream); color: #2b200b; }
 /* The tabs share one cell, so the panel keeps the tallest one's size and nothing jumps as you pick a tab. */
@@ -298,10 +298,6 @@ body { background: #020c1d; color: #fffbef; }
 #night #hideVideo[aria-pressed=true] { background: #ffe6a81c; }
 @media (max-aspect-ratio: 9/10) { #tracking { top: 3px; left: 3px; font-size: 9.5px; padding: 1px 5px; } #night #hideVideo { font-size: 10.5px; min-height: 30px; } }
 /* Tree: the two light colors, and the background's again */
-#night #controls .tints { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-#night #controls .tints label { gap: 7px; }
-#night #controls .tints input { width: 40px; min-height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: none; }
-#night #controls #lightReset { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; color: var(--cream); padding: 5px; font-size: 14px; }
 /* The two backgrounds: a picture of each sky */
 #night #backdrops { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 8px; }
 #night #backdrops button { border: 1px solid var(--line); border-radius: 14px; font-size: 14px; line-height: 1.2; padding: 6px 6px 8px; }
@@ -340,6 +336,8 @@ body { background: #020c1d; color: #fffbef; }
 #night #effects { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
 #night #effects button { font-size: 12.5px; line-height: 1.15; padding: 2px 3px; }
 #night #effects :is(#sleigh, #shower) { border-style: dashed; }
+/* The five decorations, each on or off, three to a row */
+#night #trims { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
 /* A tab taller than a short laptop's panel scrolls inside it, under the tabs; the panel itself never does. */
 #controls .panes { max-height: calc(93dvh - 272px); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 600px) { #night #backdrops i { height: 34px; } #night #backdrops button { font-size: 13px; } }
@@ -404,3 +402,12 @@ body { background: #020c1d; color: #fffbef; }
   #night #corner h1 { font-size: 30px; }
   #night .bottom .pill { min-width: 0; }
 }
+/* ---- The opening (the owner, 2026-12-21: "can we first show the tree formation, then show other texts like merry
+   christmas and function buttons?"): only the tree builds; as its star lands the greeting writes itself in from the
+   left and the buttons fade in. starlight.js takes .opening away (at once with less motion). ---- */
+#night.opening :is(.top, .bottom, #corner) { opacity: 0; visibility: hidden; }
+#night.opened #corner h1 { animation: write 1.5s cubic-bezier(.35,.1,.25,1) backwards; }
+#night.opened #countdown { animation: arrive .8s 1s backwards; }
+#night.opened .bottom { animation: arrive .8s .45s backwards; }
+@keyframes write { from { clip-path: inset(-40% 100% -40% -8%); } to { clip-path: inset(-40% -8% -40% -8%); } }
+@keyframes arrive { from { opacity: 0; translate: 0 8px; } }

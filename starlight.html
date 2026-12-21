@@ -1,5 +1,5 @@
 <body>
-<main id="night" data-theme="pine" data-backdrop="1" aria-label="Gesture Tree">
+<main id="night" class="opening" data-theme="pine" data-backdrop="1" aria-label="Gesture Tree">
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <defs>
       <path id="cross" d="M6 6l12 12M6 18 18 6"/>
@@ -97,16 +97,21 @@
   <div id="notice" role="status"></div>
   <dialog id="controls" aria-labelledby="settingsTitle">
     <header><h2 id="settingsTitle">Tree settings</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
-    <!-- Three tabs, each thing once (the owner, 2026-12-21: "review the setting flow ... reduce repeat things and make it
-         simpler"). The greeting is written by tapping it, the music plays from its top button, and the background
-         brings the tree's colors: Galaxy, the start, or the snowy Village. -->
+    <!-- Two tabs, each thing once (the owner, 2026-12-21: "can we merge three taps into two and simplfy some of them?
+         ... background galaxy vs. viallay should be the first choice"): Look is the tree and its sky, Extras is what
+         goes on and around it. The greeting is written by tapping it, the music plays from its top button, and the
+         background brings the tree's colors. -->
     <div class="tabs" role="tablist" aria-label="Settings">
-      <button role="tab" id="tabTree" aria-controls="paneTree" aria-selected="true">Tree</button>
-      <button role="tab" id="tabTrims" aria-controls="paneTrims" aria-selected="false" tabindex="-1">Decorations</button>
-      <button role="tab" id="tabSky" aria-controls="paneSky" aria-selected="false" tabindex="-1">Sky &amp; music</button>
+      <button role="tab" id="tabLook" aria-controls="paneLook" aria-selected="true">Look</button>
+      <button role="tab" id="tabExtras" aria-controls="paneExtras" aria-selected="false" tabindex="-1">Extras</button>
     </div>
     <div class="panes">
-      <div class="pane" role="tabpanel" id="paneTree" aria-labelledby="tabTree">
+      <div class="pane" role="tabpanel" id="paneLook" aria-labelledby="tabLook">
+        <p class="group" id="styleLabel">Background</p>
+        <div id="backdrops" class="styles" role="group" aria-labelledby="styleLabel">
+          <button data-backdrop="1" aria-pressed="true"><i></i>Galaxy</button>
+          <button data-backdrop="0" aria-pressed="false"><i></i>Village</button>
+        </div>
         <p class="group" id="shapeLabel">Shape</p>
         <div id="shapes" class="shapes" role="group" aria-labelledby="shapeLabel">
           <button data-shape="classic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 20h14Z"/></svg><span>Classic</span></button>
@@ -118,21 +123,20 @@
           <button data-shape="star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 9 9 4 10l4 4-1 6 5-3 5 3-1-6 4-4-5-1Z"/></svg><span>Star</span></button>
           <button data-shape="wonky" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3c-2 5-8 10-10 17h14c-2-6-3-11-4-17Z"/></svg><span>Wonky</span></button>
         </div>
-        <label><span>Gifts <output id="countShown" for="count">6</output></span><input id="count" type="range" min="6" max="12" step="1" value="6"></label>
-        <label>Lights<input id="density" type="range" min="2000" max="12000" step="500" value="8000"></label>
-        <p class="group" id="lightsLabel">Light colors</p>
-        <div class="tints" role="group" aria-labelledby="lightsLabel">
-          <label>Main<input id="lightMain" type="color" value="#7fcf95"></label>
-          <label>Accent<input id="lightAccent" type="color" value="#ffc966"></label>
-          <button id="lightReset" hidden>Background colors</button>
+        <p class="group" id="snowLabel">Snow</p>
+        <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
+          <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="true">Light</button><button data-snowfall="3" aria-pressed="false">Heavy</button>
         </div>
+        <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
       </div>
-      <div class="pane" role="tabpanel" id="paneTrims" aria-labelledby="tabTrims" hidden>
-        <label>Baubles<input id="baubles" type="range" min="0" max="100" value="14"></label>
-        <label>Candy canes<input id="canes" type="range" min="0" max="100" value="0"></label>
-        <label>Stockings<input id="stockings" type="range" min="0" max="100" value="0"></label>
-        <label>Gingerbread<input id="ginger" type="range" min="0" max="100" value="0"></label>
-        <label>Snowflakes<input id="snowflakes" type="range" min="0" max="100" value="0"></label>
+      <div class="pane" role="tabpanel" id="paneExtras" aria-labelledby="tabExtras" hidden>
+        <!-- Each decoration on or off, at an amount that looks right (the owner, 2026-12-21: "simplfy ... docrations
+             like snowflakes"); a tree made before keeps its own amounts. -->
+        <p class="group" id="trimsLabel">Decorations</p>
+        <div id="trims" class="chips" role="group" aria-labelledby="trimsLabel">
+          <button data-trim="baubles" aria-pressed="true">Baubles</button><button data-trim="canes" aria-pressed="false">Candy canes</button><button data-trim="stockings" aria-pressed="false">Stockings</button><button data-trim="ginger" aria-pressed="false">Gingerbread</button><button data-trim="snowflakes" aria-pressed="false">Snowflakes</button>
+        </div>
+        <label><span>Gifts <output id="countShown" for="count">6</output></span><input id="count" type="range" min="6" max="12" step="1" value="6"></label>
         <p class="group" id="ringLabel">Photos</p>
         <div id="ringChoice" class="chips" role="group" aria-labelledby="ringLabel">
           <button data-ring="0" aria-pressed="true">On the tree</button><button data-ring="1" aria-pressed="false">Circling it</button>
@@ -141,24 +145,12 @@
         <div id="frameChoice" class="chips" role="group" aria-labelledby="frameLabel">
           <button data-frame="0" aria-pressed="true">Gift box</button><button data-frame="1" aria-pressed="false">Polaroid</button>
         </div>
-      </div>
-      <div class="pane" role="tabpanel" id="paneSky" aria-labelledby="tabSky" hidden>
-        <p class="group" id="styleLabel">Background</p>
-        <div id="backdrops" class="styles" role="group" aria-labelledby="styleLabel">
-          <button data-backdrop="1" aria-pressed="true"><i></i>Galaxy</button>
-          <button data-backdrop="0" aria-pressed="false"><i></i>Village</button>
-        </div>
-        <p class="group" id="snowLabel">Snowfall</p>
-        <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
-          <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="true">Light</button><button data-snowfall="0" aria-pressed="false">Steady</button><button data-snowfall="3" aria-pressed="false">Heavy</button><button data-snowfall="2" aria-pressed="false">Blizzard</button>
-        </div>
         <label><span>Fireworks <output id="fireworksShown" for="fireworks">Few</output></span><input id="fireworks" type="range" min="0" max="100" step="25" value="25"></label>
         <p class="group" id="effectsLabel">Effects</p>
         <div id="effects" class="chips" role="group" aria-labelledby="effectsLabel">
           <button id="meteors" aria-pressed="false">Shooting stars</button><button id="countdownOn" aria-pressed="true">Countdown</button>
           <button id="sleigh">Santa’s sleigh ▸</button><button id="shower">Star shower ▸</button>
         </div>
-        <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
         <label>Music box<select id="tune"></select></label>
         <div class="track"><span id="track">Music box</span><button id="song">Your own song</button><button id="revert" hidden>Use music box</button></div>
         <input type="file" accept="audio/*" id="audioFile" hidden>

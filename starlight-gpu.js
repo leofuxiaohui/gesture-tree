@@ -1,0 +1,394 @@
+// The tree's lights and the galaxy on the ground, drawn on the graphics card (the owner, 2026-12-21, of a galaxy tree:
+// "has 87k+ atoms at 60 FPS to make it feels really smooth and real for a glaxy. how many atoms we have?"). The canvas
+// drew 12,000 points one by one at about 40 frames a second; WebGL draws 84,000 on a laptop and 29,000 on a phone, and
+// starlight-scene.js adds 3,000 far stars. Each point's place is worked out here as the scene's own loop works it
+// out (that loop still draws the tree where WebGL is missing): the build, the turn and the tilt, the scatter, the band
+// of light from the star and Celebrate's shapes. Each gift's shape is first drawn into a depth mask, at the gift's
+// depth, so a light behind a gift is hidden and one in front glows over it; then all of it is laid over the scene's
+// canvas at once (a layer per gift cost a third of the frame).
+
+const FALLOFF = `
+  // The canvas sprite's soft edge (starlight-scene.js, sprite()): full at the middle, gone at the rim.
+  float falloff(float d) {
+    if (d >= 1.) return 0.;
+    if (d < .19) return mix(1., .933, d/.19);
+    if (d < .32) return mix(.933, .467, (d - .19)/.13);
+    if (d < .55) return mix(.467, .137, (d - .32)/.23);
+    return mix(.137, 0., (d - .55)/.45);
+  }`;
+
+const VIEW = `
+  uniform vec2 u_tilt;       // sin and cos of the tilt
+  uniform vec2 u_center;     // the tree's middle, in CSS pixels
+  uniform vec2 u_screen;     // the page's width and height
+  uniform float u_size;      // the tree's height in pixels
+  uniform float u_ratio;     // device pixels to a CSS pixel
+  uniform float u_maxsize;
+  float vx, vy, vz;
+  // Tip a point by the tilt and project it, as view() does in the scene; returns its perspective.
+  float view(float x, float y, float z) {
+    vz = z*u_tilt.y - y*u_tilt.x;
+    float d = 1./(1. - vz*.37);
+    vx = x*d;
+    vy = (y*u_tilt.y + z*u_tilt.x + vz*.025)*d;
+    return d;
+  }
+  // A point's place on the page and its depth, nearer smaller, as the gifts' mask has it.
+  vec4 at(float px, float py, float z) { return vec4(px/u_screen.x*2. - 1., 1. - py/u_screen.y*2., clamp(-z*.4, -.999, .999), 1.); }`;
+
+const TREE = `
+  const float TAU = 6.2831853;
+  attribute vec3 a_pos;      // its place on the tree
+  attribute vec4 a_more;     // lean, tint, phase, size
+  attribute vec3 a_scat;     // where it flies when the stars scatter
+  attribute vec4 a_ground;   // its place in the galaxy it rises from (u, v), its swirl (w), and 1 for a sparkle
+  attribute vec4 a_form;     // Celebrate: where it was and where it goes in the shape's box, 0 to 1
+  uniform vec3 u_turn;       // the tree's angle, its sin and cos
+  uniform float u_mix, u_swirl, u_time, u_age, u_building, u_minwh;
+  uniform vec3 u_lit;        // the band of light: how far down (w), its front, and 1 with less motion
+  uniform vec3 u_fly;        // the scattered drum: its width, height and middle
+  uniform vec4 u_form;       // how far into the shape, the flight's ease, 1 if it flies from another shape, 1 if any
+  uniform vec4 u_box;        // the box a shape is drawn into
+  uniform vec3 u_k;          // the size and the strength of each point, for how many there are, and the smallest
+  uniform vec3 u_colors[5];
+  varying vec3 v_color;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px;
+  ${VIEW}
+  float smoothk(float k) { k = clamp(k, 0., 1.); return k*k*(3. - 2.*k); }
+  float lit(float h) {
+    if (u_lit.x > 1.2) return 0.;
+    if (u_lit.z > .5) return max(0., 1. - u_lit.x)*.9;
+    float k = (h - u_lit.y)/.08;
+    return exp(-k*k);
+  }
+  void main() {
+    float tree = 1. - u_mix, s = u_turn.y, c = u_turn.z;
+    float X = a_pos.x*c + a_pos.z*s, Y = a_pos.y - .507, Z = a_pos.z*c - a_pos.x*s, bend = a_more.x, come = 1.;
+    if (u_building > .5 && tree > 0.) {
+      // On the ground in the galaxy's arms until its turn, then up round the tree to its place.
+      float d = length(a_ground.xy), start = .7 + (1. - a_pos.y)*2. + a_more.z/TAU*.35, turn = .5 + .3/(d + .2);
+      come = smoothk((u_age - start)/1.2);
+      if (come < 1.) {
+        float from = atan(a_ground.y, a_ground.x) + min(u_age, start)*turn, to = atan(a_pos.x, a_pos.z);
+        float a = from + (mod(to - from, TAU) + TAU)*come + u_turn.x;
+        float r = d*1.05*(1. - come) + length(a_pos.xz)*come;
+        X = sin(a)*r; Z = cos(a)*r; Y = .502 + (a_pos.y - 1.009)*come; bend *= come;
+      }
+    }
+    float perspective = view(X, Y, Z);
+    float deep = 1., fx = 0., fy = 0., fz = 0.;
+    if (u_mix > 0.) {
+      float ax = a_scat.x*c + a_scat.z*s, az = a_scat.z*c - a_scat.x*s;
+      fz = az*u_tilt.y - a_scat.y*u_tilt.x;
+      deep = 1./(1. - fz*.42);
+      fx = u_center.x + ax*deep*u_fly.x;
+      fy = u_fly.z + (a_scat.y*u_tilt.y + az*u_tilt.x)*deep*u_fly.y;
+    }
+    float z = tree*vz + u_mix*.4*fz;
+    float near = clamp(.58 + vz*2.25, .1, 1.)*come + .85*(1. - come);   // on the ground, all of the galaxy shows
+    float px = tree*(u_center.x + u_size*(vx + bend)) + u_mix*fx + u_size*u_swirl*a_ground.z*.46;
+    float py = tree*(u_center.y + u_size*vy) + u_mix*fy + u_size*.35*u_swirl*(a_ground.x - .5*a_ground.y);
+    float flicker = .78 + .22*sin(u_time*2.5 + a_more.z);
+    float boost = lit(a_pos.y)*tree;
+    float alpha = (tree*near*(.55 + .45*come) + u_mix*(.62 + .38*min(1., deep)))*flicker;
+    float r = max(1.1, a_more.w*u_size*(tree*perspective*(.7 + .3*come) + u_mix*1.75*deep));
+    if (u_form.x > 0. && u_form.w > .5) {   // flying into Celebrate's shape, with a little shimmer
+      vec2 t = u_form.z > .5 && u_form.y < 1. ? mix(a_form.xy, a_form.zw, u_form.y) : a_form.zw;
+      vec2 to = u_box.xy + t*u_box.zw + vec2(sin(u_time*3. + a_more.z), cos(u_time*2.6 + a_more.z))*1.2;
+      px += (to.x - px)*u_form.x;
+      py += (to.y - py)*u_form.x;
+      r += (max(1.3, min(a_more.w*u_size*.85, u_minwh*.0055)) - r)*u_form.x;
+      alpha += (min(1., 1.15*flicker) - alpha)*u_form.x;
+    }
+    r = max(u_k.z, r*u_k.x);
+    float R = r*(a_ground.w > .5 ? 2.16 : boost > .1 ? 1.25 : 1.);
+    gl_PointSize = min(u_maxsize, 2.*R*u_ratio);
+    gl_Position = at(px, py, z);
+    v_R = gl_PointSize/(2.*u_ratio)/r;
+    v_px = r*u_ratio;
+    int tint = int(a_more.y + .5);
+    v_color = u_colors[0];
+    for (int i = 1; i < 5; i++) if (i == tint) v_color = u_colors[i];
+    v_alpha = clamp(alpha*u_k.y, 0., 1.);
+    v_boost = boost > .1 ? clamp(boost*.5, 0., 1.)*u_k.y : 0.;
+    v_spark = a_ground.w > .5 ? clamp(alpha*pow(flicker, 4.), 0., 1.) : 0.;
+  }`;
+
+const GROUND = `
+  attribute vec4 a_dust;     // its distance from the middle, its angle, its height and its twinkle
+  attribute vec2 a_tint;     // its color and its size
+  uniform vec3 u_turn;       // the tree's angle, the time, and how strong the galaxy shows
+  uniform vec3 u_k;
+  uniform vec3 u_colors[5];
+  varying vec3 v_color;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px;
+  ${VIEW}
+  void main() {
+    // The galaxy on the ground, turning with the tree and on its own, the inner stars faster.
+    float a = a_dust.y + u_turn.x + u_turn.y*.04*(.4/(a_dust.x + .25));
+    float d = view(sin(a)*a_dust.x, .502 + a_dust.z, cos(a)*a_dust.x);
+    float r = max(u_k.z, max(1.2, a_tint.y*u_size*d)*u_k.x);
+    gl_PointSize = min(u_maxsize, 2.*r*u_ratio);
+    gl_Position = at(u_center.x + vx*u_size, u_center.y + vy*u_size, vz);
+    v_R = gl_PointSize/(2.*u_ratio)/r;
+    v_px = r*u_ratio;
+    int tint = int(a_tint.x + .5);
+    v_color = u_colors[0];
+    for (int i = 1; i < 5; i++) if (i == tint) v_color = u_colors[i];
+    v_alpha = clamp(u_turn.z*(.62 + .38*sin(u_turn.y*1.2 + a_dust.w)), 0., 1.)*u_k.y;
+    v_boost = 0.;
+    v_spark = 0.;
+  }`;
+
+const PAINT = `
+  precision mediump float;
+  uniform vec3 u_accent;
+  varying vec3 v_color;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px;
+  ${FALLOFF}
+  void main() {
+    vec2 q = (gl_PointCoord*2. - 1.)*v_R;   // in the light's own radius
+    float d = length(q), a = v_alpha*falloff(d);
+    vec3 color = v_color*a;
+    float sum = a;
+    if (v_boost > 0.) {   // the band of light from the star: the lights turn gold
+      float b = v_boost*falloff(d/1.25);
+      color += u_accent*b;
+      sum += b;
+    }
+    if (v_spark > 0.) {   // a four-point sparkle, as the scene's sparkle() draws it
+      vec2 k = abs(q)/1.54;
+      float edge = k.x >= k.y ? .136*(1. - k.x) - k.y : .09375*(1.4 - k.y) - k.x;
+      float s = v_spark*clamp(edge*v_px*1.54 + .5, 0., 1.);
+      color += vec3(1., .976, .812)*s;
+      sum += s;
+    }
+    gl_FragColor = vec4(color, min(1., sum));
+  }`;
+
+// A gift's shape, at its depth: its tile of the boxes' picture where it is opaque, or a polaroid's whole card; a
+// bauble's or an ornament's, a round.
+const MASK = `
+  attribute vec2 a_corner;
+  uniform vec4 u_rect, u_uv;   // the gift's place on the page in CSS pixels, and its tile in the boxes' picture
+  uniform vec2 u_screen;
+  uniform float u_z;
+  varying vec2 v_uv;
+  void main() {
+    vec2 p = u_rect.xy + a_corner*u_rect.zw;
+    v_uv = mix(u_uv.xy, u_uv.zw, a_corner);
+    gl_Position = vec4(p.x/u_screen.x*2. - 1., 1. - p.y/u_screen.y*2., clamp(-u_z*.4, -.999, .999), 1.);
+  }`;
+const HOLE = `
+  precision mediump float;
+  uniform sampler2D u_atlas;
+  uniform float u_card;
+  varying vec2 v_uv;
+  void main() {
+    if (u_card < .5 && texture2D(u_atlas, v_uv).a < .45) discard;
+    if (u_card > 1.5 && length(v_uv*2. - 1.) > 1.) discard;
+    gl_FragColor = vec4(0.);
+  }`;
+
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+// Make the drawing, or null where WebGL is missing or a shader won't build; the scene then draws on its canvas.
+// trees and grounds are how many points of each to send: a laptop's or a phone's.
+export function gpuLights({trees, grounds}) {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: true, stencil: false});
+  if (!gl) return null;
+  const program = (vertex, fragment) => {
+    const p = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, text);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; }
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(p)); return null; }
+    const where = {};
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) {
+      const name = gl.getActiveUniform(p, i).name.replace("[0]", "");
+      where[name] = gl.getUniformLocation(p, name);
+    }
+    return {p, where, attr: name => gl.getAttribLocation(p, name)};
+  };
+  const high = "precision highp float;";
+  const tree = program(high + TREE, PAINT), ground = program(high + GROUND, PAINT), mask = program(high + MASK, HOLE);
+  if (!tree || !ground || !mask) return null;
+  let lost = false;
+  canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); lost = true; });
+  const maxsize = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+  const treeBuffer = gl.createBuffer(), formBuffer = gl.createBuffer(), groundBuffer = gl.createBuffer();
+  const cornerBuffer = gl.createBuffer(), atlas = gl.createTexture();
+  gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.bindTexture(gl.TEXTURE_2D, atlas);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+                        [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  let treeCount = 0, groundCount = 0, colors = new Float32Array(15), dusts = new Float32Array(15), accent = [1, 1, 1];
+  let width = 1, height = 1, ratio = 1;
+  // Fewer points if this device can't keep up (the scene measures its frames); never fewer than the canvas drew.
+  const shown = {trees, grounds};
+  let enabled = [];
+
+  function bind(prog, buffer, layout) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    const stride = layout.reduce((n, [, size]) => n + size, 0) * 4;
+    let offset = 0;
+    for (const [name, size] of layout) {
+      const at = prog.attr(name);
+      if (at >= 0) {
+        gl.enableVertexAttribArray(at);
+        gl.vertexAttribPointer(at, size, gl.FLOAT, false, stride, offset);
+        enabled.push(at);
+      }
+      offset += size * 4;
+    }
+  }
+  function unbind() {
+    for (const at of enabled) gl.disableVertexAttribArray(at);
+    enabled = [];
+  }
+  function common(prog, u) {
+    const w = prog.where;
+    gl.useProgram(prog.p);
+    gl.uniform2f(w.u_tilt, u.ts, u.tc);
+    gl.uniform2f(w.u_center, u.cx, u.cy);
+    gl.uniform2f(w.u_screen, width, height);
+    gl.uniform1f(w.u_size, u.size);
+    gl.uniform1f(w.u_ratio, ratio);
+    gl.uniform1f(w.u_maxsize, maxsize);
+    gl.uniform3fv(w.u_accent, accent);
+  }
+
+  return {
+    canvas,
+    get ok() { return !lost; },
+    count: () => ({trees: Math.min(shown.trees, treeCount), grounds: Math.min(shown.grounds, groundCount)}),
+    fewer() {   // a slow device: a third fewer, down to what the canvas drew
+      shown.trees = Math.max(8000, Math.round(shown.trees*.67));
+      shown.grounds = Math.max(3000, Math.round(shown.grounds*.67));
+    },
+    size(w, h, r) {
+      width = w; height = h; ratio = r;
+      canvas.width = Math.ceil(w*r);
+      canvas.height = Math.ceil(h*r);
+    },
+    colors(list) {
+      colors = new Float32Array(list.slice(0, 5).flatMap(rgb));
+      accent = rgb(list[4]);
+    },
+    dusts(list) { dusts = new Float32Array(list.slice(0, 5).flatMap(rgb)); },
+    // The tree's points, in the scene's own order: the first 8,000 are the canvas's, so a prefix is an even spread.
+    shape(points) {
+      treeCount = Math.min(trees, points.length);
+      const data = new Float32Array(treeCount*14);
+      for (let i = 0; i < treeCount; i++) {
+        const p = points[i], o = i*14;
+        data.set([p.x, p.y, p.z, p.lean, p.tint, p.phase, p.size, p.sx, p.sy, p.sz, p.u, p.v, p.w,
+                  i % 83 === 0 && i < 12000 ? 1 : 0], o);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, treeBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      this.form(null, null);
+    },
+    // Celebrate's shapes: each point's spot in the shape it leaves (or the new one) and in the one it goes to.
+    form(from, to) {
+      const data = new Float32Array(Math.max(1, treeCount)*4);
+      if (to) for (let i = 0; i < treeCount; i++) {
+        const j = i % (to.length/2), k = from ? i % (from.length/2) : j, a = from || to;
+        data.set([a[2*k], a[2*k + 1], to[2*j], to[2*j + 1]], i*4);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, formBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    },
+    ground(points) {
+      groundCount = Math.min(grounds, points.length);
+      const data = new Float32Array(groundCount*6);
+      for (let i = 0; i < groundCount; i++) {
+        const q = points[i];
+        data.set([q.d, q.a, q.y, q.tw, q.tint, q.s], i*6);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, groundBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    },
+    // Draw the frame: the gifts' mask, the galaxy on the ground (when fade > 0) and the tree. gifts are
+    // {x, y, w, h, z} in CSS pixels, with uv, their tile in the boxes' picture (sheet), none for a polaroid, or round.
+    draw(u, fade, gifts, sheet) {
+      if (lost) return false;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clearDepth(1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LESS);
+      if (gifts.length) {
+        gl.disable(gl.BLEND);
+        gl.colorMask(false, false, false, false);
+        gl.depthMask(true);
+        gl.useProgram(mask.p);
+        const w = mask.where;
+        gl.uniform2f(w.u_screen, width, height);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, atlas);
+        if (sheet) gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, sheet);
+        gl.uniform1i(w.u_atlas, 0);
+        bind(mask, cornerBuffer, [["a_corner", 2]]);
+        for (const g of gifts) {
+          gl.uniform4f(w.u_rect, g.x, g.y, g.w, g.h);
+          gl.uniform4fv(w.u_uv, g.uv || [0, 0, 1, 1]);
+          gl.uniform1f(w.u_card, g.round ? 2 : g.uv && sheet ? 0 : 1);
+          gl.uniform1f(w.u_z, g.z);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        unbind();
+        gl.colorMask(true, true, true, true);
+      }
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);   // light adds to light, as the canvas's "lighter"
+      const g = Math.min(shown.grounds, groundCount);
+      if (fade > 0 && g) {
+        common(ground, u);
+        const w = ground.where;
+        gl.uniform3f(w.u_turn, u.angle, u.elapsed, fade);
+        const k = Math.min(1, Math.max(.45, Math.sqrt(3000/g)*1.3));
+        gl.uniform3f(w.u_k, k, Math.min(1, 3400/(g*k*k)), .7);
+        gl.uniform3fv(w.u_colors, dusts);
+        bind(ground, groundBuffer, [["a_dust", 4], ["a_tint", 2]]);
+        gl.drawArrays(gl.POINTS, 0, g);
+        unbind();
+      }
+      const n = Math.min(shown.trees, treeCount);
+      if (n) {
+        common(tree, u);
+        const w = tree.where;
+        gl.uniform3f(w.u_turn, u.angle, Math.sin(u.angle), Math.cos(u.angle));
+        gl.uniform1f(w.u_mix, u.mix);
+        gl.uniform1f(w.u_swirl, u.swirl);
+        gl.uniform1f(w.u_time, u.elapsed);
+        gl.uniform1f(w.u_age, u.age);
+        gl.uniform1f(w.u_building, u.building ? 1 : 0);
+        gl.uniform1f(w.u_minwh, Math.min(width, height));
+        gl.uniform3f(w.u_lit, u.w, u.front, u.calm ? 1 : 0);
+        gl.uniform3f(w.u_fly, u.sw, u.sh, u.scy);
+        gl.uniform4f(w.u_form, u.formMix, u.ease, u.hasFrom ? 1 : 0, u.hasTo ? 1 : 0);
+        gl.uniform4f(w.u_box, ...u.box);
+        // Many smaller, fainter points in place of the canvas's 8,000: about as bright in all, but fine as dust.
+        const k = Math.min(1, Math.max(.5, Math.sqrt(8000/n)*1.3));
+        gl.uniform3f(w.u_k, k, Math.min(1, 4800/(n*k*k)), .75);
+        gl.uniform3fv(w.u_colors, colors);
+        bind(tree, treeBuffer, [["a_pos", 3], ["a_more", 4], ["a_scat", 3], ["a_ground", 4]]);
+        bind(tree, formBuffer, [["a_form", 4]]);
+        gl.drawArrays(gl.POINTS, 0, n);
+        unbind();
+      }
+      gl.disable(gl.DEPTH_TEST);
+      return true;
+    },
+  };
+}
