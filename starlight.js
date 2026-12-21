@@ -381,17 +381,15 @@ function openTree(tree) {
   restoring = false;
 }
 // A tree sent to you (the owner, 2026-12-20): its link (/for-you#…, or an older link with the tree in its #) or a
-// playable file shows that tree as its maker made it, with no Tree settings and no photo buttons, and Make your own
-// tree. Your own tree, kept on this device, stays as it was. See it as your friend shows your tree that way, with Back.
+// playable file shows that tree as its maker made it, with no Tree settings and no photo buttons, and one button, Edit
+// my own (the owner, 2026-12-20). Your own tree, kept on this device, stays as it was.
 const SENT = Boolean(KEPT) || /\/for-you\/?$/.test(location.pathname) || /^#(.*&)?c=/.test(location.hash);
-let visiting = false, previewing = false;
-function visit(on, preview = false) {
+let visiting = false;
+function visit(on) {
   visiting = on;
-  previewing = on && preview;
   $("night").classList.toggle("visiting", on);
   $("night").classList.toggle("kept", Boolean(KEPT));
   $("makeOwn").hidden = !on;
-  $("makeOwn").textContent = previewing ? "Back" : "Make your own tree";
   $("words").tabIndex = on ? -1 : 0;
   $("words").toggleAttribute("aria-haspopup", !on);
   if (on) for (const name of ["role", "title"]) $("words").removeAttribute(name);
@@ -399,10 +397,6 @@ function visit(on, preview = false) {
   if (present.open) showPhoto();
 }
 $("makeOwn").onclick = () => {
-  if (previewing) {
-    visit(false);
-    return $("share").focus();
-  }
   location.assign(KEPT ? "https://agentclassroom.dev/art/gesture-tree" : "https://agentclassroom.dev/art/gesture-tree");
 };
 openTree(KEPT ? KEPT.tree || {} : SENT ? fromLink() : saved());
@@ -433,8 +427,9 @@ async function savePicture() {
   }
 }
 // One Share button, as the card maker's (the owner, 2026-12-20): Share tree link, Save picture, Save playable tree
-// (a laptop's: a phone's files app shows a web page file without playing it) and See it as your friend. A tree sent to
-// you offers only Save picture, so the button saves it at once. No posts to social sites.
+// (a laptop's: a phone's files app shows a web page file without playing it); See it as your friend went, since your
+// tree is what the link shows (the owner, 2026-12-20). A tree sent to you offers only Save picture, so the button saves
+// it at once. No posts to social sites.
 const menu = $("shareMenu"), keepStatus = $("keepStatus");
 const items = () => [...menu.querySelectorAll("[role=menuitem]")].filter(b => !b.hidden);
 function closeMenu(focus) {
@@ -444,7 +439,7 @@ function closeMenu(focus) {
   if (focus) $("share").focus();
 }
 $("share").onclick = () => {
-  $("shareLink").hidden = $("seeFriend").hidden = visiting;
+  $("shareLink").hidden = visiting;
   $("keepTree").hidden = visiting || touch;
   const shown = items();
   if (shown.length === 1) return shown[0].click();
@@ -519,13 +514,6 @@ $("keepTree").onclick = async () => {
     button.disabled = false;
   }
 };
-$("seeFriend").onclick = () => {
-  visit(true, true);
-  say(hasPhotos() ? "This is what your link shows. Your photos stay on this device." : "This is what your link shows.");
-};
-document.addEventListener("keydown", event => {
-  if (previewing && event.key === "Escape" && menu.hidden && !document.querySelector("dialog[open]")) $("makeOwn").click();
-});
 
 $("star").onclick = () => {
   state.wave = performance.now();

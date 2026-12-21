@@ -98,6 +98,14 @@ body { background: #020c1d; color: #fffbef; }
 #night dialog p { font-size: 14px; line-height: 1.5; color: #c3d6e6; }
 #intro dl { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; font-size: 14px; padding: 16px 0; border-block: 1px solid var(--line); }
 #intro dt { font-weight: 650; color: var(--cream); }
+/* A small drawing of each hand, as the camera sees it (the owner, 2026-12-20: "use small image to show these hand gesture") */
+#night #intro .gestures { grid-template-columns: max-content 1fr; align-items: center; gap: 8px 14px; }
+#intro .gestures dt { display: flex; align-items: center; gap: 10px; }
+#night #intro .hand { flex: none; width: 40px; height: 40px; padding: 5px; border-radius: 12px; background: #ffe6a81c; fill: var(--cream); stroke: none; }
+#intro .hand .f { fill: none; stroke: var(--cream); stroke-width: 3.4; stroke-linecap: round; }
+#intro .hand .f circle { stroke-width: 3; }
+#intro .hand .d { fill: none; stroke: #0b1c33; stroke-width: 1.6; stroke-linecap: round; }
+#intro .hand .a { fill: none; stroke: var(--cream); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
 #intro dd { margin: 0; }
 #night #start { margin-top: 6px; width: 100%; }
 #night #controls { width: min(372px,94vw); margin-right: max(3vw,env(safe-area-inset-right)); }
@@ -268,7 +276,7 @@ body { background: #020c1d; color: #fffbef; }
 #night #shareMenu svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #night #keepStatus { margin: 2px 0 4px; padding: 0 12px; font-size: 13px; line-height: 1.35; color: #4c5a70; overflow-wrap: anywhere; }
 #night #keepStatus:empty { display: none; }
-/* A tree sent to you: no Tree settings, no Art link and no photo buttons, but Make your own tree; a playable file has
+/* A tree sent to you: no Tree settings, no Art link and no photo buttons, but Edit my own; a playable file has
    no hand gestures either (they need the site's camera page). */
 #night #makeOwn[hidden] { display: none; }
 #night #makeOwn { margin-right: auto; padding: 0 18px; white-space: nowrap; }

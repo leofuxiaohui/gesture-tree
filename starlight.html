@@ -8,7 +8,6 @@
       <g id="i-link"><path d="m8 16 8-8M9 8l4-4a5 5 0 0 1 7 7l-4 4M15 16l-4 4a5 5 0 0 1-7-7l4-4"/></g>
       <g id="i-save"><path d="M12 2v13m-6-6 6 6 6-6M3 15v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5"/></g>
       <g id="i-book"><path d="M12 6Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2v14"/></g>
-      <g id="i-eye"><path d="M1 12Q12 -5 23 12Q12 29 1 12Z"/><circle cx="12" cy="12" r="3.5"/></g>
       <path id="hand" d="M6 13V6a1.55 1.55 0 0 1 3.1 0v5-8a1.55 1.55 0 0 1 3.1 0v8-7a1.55 1.55 0 0 1 3.1 0v7-4a1.55 1.55 0 0 1 3.1 0v8c0 10-10 9-13 4L1.6 13q-.9-3.6 2.2-2Z"/>
       <linearGradient id="foil"><stop stop-color="#b6641a"/><stop offset=".27" stop-color="#ffd571"/><stop offset=".5" stop-color="#fffac7"/><stop offset=".74" stop-color="#f9b640"/><stop offset="1" stop-color="#a95810"/></linearGradient>
       <linearGradient id="paper" x2=".3" y2="1"><stop stop-color="white" stop-opacity=".5"/><stop offset=".5" stop-opacity="0"/><stop offset="1" stop-opacity=".3"/></linearGradient>
@@ -42,8 +41,8 @@
   </div>
   <div class="top">
     <a href="https://agentclassroom.dev/art" class="pill"><svg viewBox="0 0 24 24"><use href="#back"/></svg>Art</a>
-    <!-- A tree sent to you (its link, or a playable file): Make your own tree; See it as your friend: Back. -->
-    <button class="pill gold" id="makeOwn" hidden>Make your own tree</button>
+    <!-- A tree sent to you (its link, or a playable file): Edit my own. -->
+    <button class="pill gold" id="makeOwn" hidden>Edit my own</button>
     <button class="round" id="music" title="Play music" aria-label="Play music" aria-pressed="false">
       <svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9 20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
     </button>
@@ -59,7 +58,6 @@
         <button id="shareLink" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-link"/></svg><span>Share tree link</span></button>
         <button id="savePic" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-save"/></svg><span>Save picture</span></button>
         <button id="keepTree" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-book"/></svg><span>Save playable tree</span></button>
-        <button id="seeFriend" role="menuitem"><svg viewBox="0 0 24 24"><use href="#i-eye"/></svg><span>See it as your friend</span></button>
         <p id="keepStatus" role="status"></p>
       </div>
     </div>
@@ -158,12 +156,12 @@
   <dialog id="intro" aria-labelledby="introTitle">
     <header><h2 id="introTitle">Hand gestures</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
     <p>Face the camera and hold one hand up where you can see it in the preview.</p>
-    <dl>
-      <dt>Open palm</dt><dd>Scatter the stars</dd>
-      <dt>Fist</dt><dd>Bring back the tree</dd>
-      <dt>Two fingers in a V</dt><dd>Move left or right to turn</dd>
-      <dt>Point</dt><dd>Hold over a gift to open it</dd>
-      <dt>Pinch</dt><dd>Open or close a gift</dd>
+    <dl class="gestures">
+      <dt><svg class="hand" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="14" width="14" height="14" rx="5"/><g class="f"><path d="M11 16 10.3 5M15.5 15V3.5M20 16l.9-10.5M22.5 19l4.2-6.5M10 21 5 15.5"/></g></svg>Open palm</dt><dd>Scatter the stars</dd>
+      <dt><svg class="hand" viewBox="0 0 32 32" aria-hidden="true"><rect x="8.5" y="12" width="16" height="16" rx="5"/><g class="f"><path d="M10.7 11v3M14.4 9.8v3M18.1 9.8v3M21.8 11v3"/></g><path class="d" d="M9.5 20.5h7"/></svg>Fist</dt><dd>Bring back the tree</dd>
+      <dt><svg class="hand" viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="15" width="13" height="13" rx="5"/><g class="f"><path d="M13.5 17 10 4.5M19 17 23 4.5M21.5 16v1"/></g><path class="a" d="M2.5 9.5 5 7M2.5 9.5 5 12M2.5 9.5H7M29.5 9.5 27 7M29.5 9.5 27 12M29.5 9.5H25"/></svg>Two fingers in a V</dt><dd>Move left or right to turn</dd>
+      <dt><svg class="hand" viewBox="0 0 32 32" aria-hidden="true"><rect x="10" y="15" width="13" height="13" rx="5"/><g class="f"><path d="M13.5 17V3.5M17.5 15.5v1.2M21 16v1"/></g></svg>Point</dt><dd>Hold over a gift to open it</dd>
+      <dt><svg class="hand" viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="16" width="13" height="12" rx="5"/><g class="f"><circle cx="10.5" cy="11" r="4.2"/><path d="M18 17.5 18.6 5.5M21.5 17.5l1.6-10M24 19.5l3-6.5"/></g></svg>Pinch</dt><dd>Open or close a gift</dd>
     </dl>
     <p>Hand tracking downloads once you allow camera access. Video stays on your device. Stop the camera anytime.</p>
     <button class="pill gold" id="start">Turn on camera</button>
