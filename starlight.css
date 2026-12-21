@@ -103,8 +103,8 @@ body { background: #020c1d; color: #fffbef; }
 #intro .gestures dt { display: flex; align-items: center; gap: 10px; }
 #night #intro .hand { flex: none; width: 40px; height: 40px; padding: 5px; border-radius: 12px; background: #ffe6a81c; fill: var(--cream); stroke: none; }
 #intro .hand .f { fill: none; stroke: var(--cream); stroke-width: 3.4; stroke-linecap: round; }
-#intro .hand .f circle { stroke-width: 3; }
 #intro .hand .d { fill: none; stroke: #0b1c33; stroke-width: 1.6; stroke-linecap: round; }
+#intro .hand .o { fill: none; stroke: #0b1c33; stroke-width: 5.6; stroke-linecap: round; }   /* the thumb's edge, across a fist */
 #intro .hand .a { fill: none; stroke: var(--cream); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
 #intro dd { margin: 0; }
 #night #start { margin-top: 6px; width: 100%; }
