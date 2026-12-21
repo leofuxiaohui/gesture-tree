@@ -5,7 +5,7 @@
 
 // In the card maker's link order: Small, Medium, Large, Tiny, Huge and Steady, Light, Blizzard, Heavy.
 export const SIZES = [.6,1.3,3,.3,7];
-export const AMOUNTS = [1,.45,2.6,1.7];
+export const AMOUNTS = [1.5,.8,3.5,2.5];
 export const PACE = [1,1.25,.34,.7];
 export const SIZE_NAMES = ["Small", "Medium", "Large", "Tiny", "Huge"];
 export const AMOUNT_NAMES = ["Steady", "Light", "Blizzard", "Heavy"];

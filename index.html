@@ -242,6 +242,12 @@ article td code { overflow-wrap: anywhere; }
 .bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }
 .bl-tools .bl-open .bl-btn { display: inline-flex; gap: 6px; padding: 0 20px; }
+.bl-art .bl-open { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }  /* Play, then View code beside it */
+@media (min-width: 960px) { .bl-art .bl-open { flex-direction: column; align-items: flex-start; } }  /* three in a row: too narrow for both on one line, so under it, alike on every card */
+.bl-art .bl-open .bl-code { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: none; color: var(--ink); font-weight: 600; text-decoration: none; }  /* each piece's own repo, quieter than Play */
+.bl-art .bl-open .bl-code:hover { border-color: var(--ink); }
+.bl-art .bl-open .bl-code span { color: inherit; font-size: inherit; } .bl-art .bl-open .bl-code .vz-gitmark { width: 18px; height: 18px; fill: currentColor; }
 .bl-grid li { padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden; }
 /* the post's hero print across the top of its card, edge to edge, an ink line under it (BLOG_SOP P11) */
 .bl-grid .bl-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; aspect-ratio: 3 / 1; object-fit: cover;
@@ -728,48 +734,67 @@ article h2 { scroll-margin-top: 76px; }
   <div id="notice" role="status"></div>
   <dialog id="controls" aria-labelledby="settingsTitle">
     <header><h2 id="settingsTitle">Tree settings</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
-    <label class="words">Greeting<input id="ownWords" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
-    <p class="group" id="colorsLabel">Colors</p>
-    <div id="themes" role="group" aria-labelledby="colorsLabel">
-      <button data-color="pine" aria-pressed="true">Pine</button>
-      <button data-color="berry" aria-pressed="false">Berry</button>
-      <button data-color="ice" aria-pressed="false">Frost</button>
-      <button data-color="gold" aria-pressed="false">Gold</button>
-      <button data-color="candy" aria-pressed="false">Candy cane</button>
-      <button data-color="midnight" aria-pressed="false">Midnight</button>
-      <button data-color="snow" aria-pressed="false">Snow white</button>
-      <button data-color="plum" aria-pressed="false">Sugarplum</button>
+    <div class="tabs" role="tablist" aria-label="Settings">
+      <button role="tab" id="tabTree" aria-controls="paneTree" aria-selected="true">Tree</button>
+      <button role="tab" id="tabSky" aria-controls="paneSky" aria-selected="false" tabindex="-1">Snow &amp; sky</button>
+      <button role="tab" id="tabMusic" aria-controls="paneMusic" aria-selected="false" tabindex="-1">Music</button>
     </div>
-    <p class="group" id="shapeLabel">Shape</p>
-    <div id="shapes" class="chips" role="group" aria-labelledby="shapeLabel">
-      <button data-shape="classic" aria-pressed="true">Classic</button>
-      <button data-shape="tiered" aria-pressed="false">Tiered</button>
-      <button data-shape="spiral" aria-pressed="false">Spiral</button>
-      <button data-shape="slim" aria-pressed="false">Slim</button>
+    <div class="panes">
+      <div class="pane" role="tabpanel" id="paneTree" aria-labelledby="tabTree">
+        <label class="words">Greeting<input id="ownWords" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+        <p class="group" id="colorsLabel">Colors</p>
+        <div id="themes" role="group" aria-labelledby="colorsLabel">
+          <button data-color="pine" aria-pressed="true">Pine</button>
+          <button data-color="berry" aria-pressed="false">Berry</button>
+          <button data-color="ice" aria-pressed="false">Frost</button>
+          <button data-color="gold" aria-pressed="false">Gold</button>
+          <button data-color="candy" aria-pressed="false">Candy cane</button>
+          <button data-color="midnight" aria-pressed="false">Midnight</button>
+          <button data-color="snow" aria-pressed="false">Snow white</button>
+          <button data-color="plum" aria-pressed="false">Sugarplum</button>
+        </div>
+        <p class="group" id="shapeLabel">Shape</p>
+        <div id="shapes" class="shapes" role="group" aria-labelledby="shapeLabel">
+          <button data-shape="classic" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 20h14Z"/></svg><span>Classic</span></button>
+          <button data-shape="tiered" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 8 9h8ZM12 7 6.5 14h11ZM12 11 5 20h14Z"/></svg><span>Tiered</span></button>
+          <button data-shape="spiral" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 9 6l6 2-8 3 10 3-12 3 14 3"/></svg><span>Spiral</span></button>
+          <button data-shape="slim" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 8.5 20h7Z"/></svg><span>Slim</span></button>
+          <button data-shape="round" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7 8 4.5 13 5 20h14c.5-7-2-12-7-17Z"/></svg><span>Round</span></button>
+          <button data-shape="topiary" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 9a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 17a5 2.6 0 1 0 0 3"/></svg><span>Topiary</span></button>
+          <button data-shape="star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 9 9 4 10l4 4-1 6 5-3 5 3-1-6 4-4-5-1Z"/></svg><span>Star</span></button>
+          <button data-shape="wonky" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3c-2 5-8 10-10 17h14c-2-6-3-11-4-17Z"/></svg><span>Wonky</span></button>
+        </div>
+        <label><span>Gifts <output id="countShown" for="count">6</output></span><input id="count" type="range" min="6" max="12" step="1" value="6"></label>
+        <label>Lights<input id="density" type="range" min="2000" max="12000" step="500" value="8000"></label>
+      </div>
+      <div class="pane" role="tabpanel" id="paneSky" aria-labelledby="tabSky" hidden>
+        <p class="group" id="flakesLabel">Snowflakes</p>
+        <div id="flakes" class="chips" role="group" aria-labelledby="flakesLabel">
+          <button data-flakes="3" aria-pressed="false">Tiny</button><button data-flakes="0" aria-pressed="false">Small</button><button data-flakes="1" aria-pressed="true">Medium</button><button data-flakes="2" aria-pressed="false">Large</button><button data-flakes="4" aria-pressed="false">Huge</button>
+        </div>
+        <p class="group" id="snowLabel">Snowfall</p>
+        <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
+          <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="false">Light</button><button data-snowfall="0" aria-pressed="true">Steady</button><button data-snowfall="3" aria-pressed="false">Heavy</button><button data-snowfall="2" aria-pressed="false">Blizzard</button>
+        </div>
+        <label><span>Fireworks <output id="fireworksShown" for="fireworks">Few</output></span><input id="fireworks" type="range" min="0" max="100" step="25" value="25"></label>
+        <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
+        <label>Zoom<input id="zoom" type="range" min="65" max="125" value="100"></label>
+      </div>
+      <div class="pane" role="tabpanel" id="paneMusic" aria-labelledby="tabMusic" hidden>
+        <label>Music box<select id="tune"></select></label>
+        <label>Volume<input id="volume" type="range" min="0" max="100" value="40"></label>
+        <div class="actions">
+          <button class="pill" id="song">Choose music</button>
+          <button class="pill" id="play">Play</button>
+          <input type="file" accept="audio/*" id="audioFile" hidden>
+        </div>
+        <div class="track"><span id="track">Music box</span><button id="revert" hidden>Use music box</button></div>
+      </div>
     </div>
-    <label><span>Gifts <output id="countShown" for="count">6</output></span><input id="count" type="range" min="6" max="12" step="1" value="6"></label>
-    <label>Lights<input id="density" type="range" min="2000" max="12000" step="500" value="8000"></label>
-    <p class="group" id="flakesLabel">Snowflakes</p>
-    <div id="flakes" class="chips" role="group" aria-labelledby="flakesLabel">
-      <button data-flakes="3" aria-pressed="false">Tiny</button><button data-flakes="0" aria-pressed="false">Small</button><button data-flakes="1" aria-pressed="true">Medium</button><button data-flakes="2" aria-pressed="false">Large</button><button data-flakes="4" aria-pressed="false">Huge</button>
+    <div class="foot">
+      <p class="hint"><span class="keys">Use the arrow keys to turn the tree and + or − to zoom. Tab through gifts and press Enter to open one.</span><span class="touch">Drag to turn the tree and pinch to zoom. Tap a gift to open it.</span></p>
+      <button id="reset">Reset settings</button>
     </div>
-    <p class="group" id="snowLabel">Snowfall</p>
-    <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
-      <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="false">Light</button><button data-snowfall="0" aria-pressed="true">Steady</button><button data-snowfall="3" aria-pressed="false">Heavy</button><button data-snowfall="2" aria-pressed="false">Blizzard</button>
-    </div>
-    <label><span>Fireworks <output id="fireworksShown" for="fireworks">Few</output></span><input id="fireworks" type="range" min="0" max="100" step="25" value="25"></label>
-    <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
-    <label>Zoom<input id="zoom" type="range" min="65" max="125" value="100"></label>
-    <label>Volume<input id="volume" type="range" min="0" max="100" value="40"></label>
-    <label>Music box<select id="tune"></select></label>
-    <div class="actions">
-      <button class="pill" id="song">Choose music</button>
-      <button class="pill" id="play">Play</button>
-      <input type="file" accept="audio/*" id="audioFile" hidden>
-    </div>
-    <div class="track"><span id="track">Music box</span><button id="revert" hidden>Use music box</button></div>
-    <p class="hint"><span class="keys">Use the arrow keys to turn the tree and + or − to zoom. Tab through gifts and press Enter to open one.</span><span class="touch">Drag to turn the tree and pinch to zoom. Tap a gift to open it.</span></p>
-    <button id="reset">Reset settings</button>
   </dialog>
   <dialog id="greeting-box" aria-labelledby="greetTitle">
     <header><h2 id="greetTitle">Your greeting</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>

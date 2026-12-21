@@ -100,7 +100,23 @@ body { background: #020c1d; color: #fffbef; }
 #intro dt { font-weight: 650; color: var(--cream); }
 #intro dd { margin: 0; }
 #night #start { margin-top: 6px; width: 100%; }
-#night #controls { width: min(350px,94vw); margin-right: max(3vw,env(safe-area-inset-right)); }
+#night #controls { width: min(372px,94vw); margin-right: max(3vw,env(safe-area-inset-right)); }
+/* Three tabs, Tree, Snow & sky and Music, in place of one long list (the owner, 2026-12-20: "any UI improvement for the
+   setting"); the hint and Reset sit under every tab. */
+#controls .tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 16px; background: #ffffff12; }
+#night #controls .tabs button { min-height: 40px; padding: 0 4px; border: 0; border-radius: 12px; background: none; color: #c3d6e6; font-size: 14px; font-weight: 600; justify-content: center; }
+#night #controls .tabs [aria-selected=true] { background: var(--cream); color: #2b200b; }
+/* The tabs share one cell, so the panel keeps the tallest one's size and nothing jumps as you pick a tab. */
+#controls .panes { display: grid; }
+#controls .pane { grid-area: 1 / 1; }
+#night #controls .pane[hidden] { display: block; visibility: hidden; }
+#controls .pane > p.group:not(:first-child) { margin-top: 12px; }
+#night #shapes { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 8px; }
+#night #shapes button { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 58px; padding: 6px 2px 5px; border: 1px solid var(--line); border-radius: 14px; font-size: 12.5px; }
+#shapes svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+#controls .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+#night #controls .foot .hint { margin: 0; font-size: 12.5px; line-height: 1.4; }
+#night #controls .foot #reset { margin-left: auto; }
 #night #controls::backdrop { background: #03152d30; backdrop-filter: none; }
 #controls label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #countShown, #fireworksShown { display: inline-block; min-width: 2.2ch; margin-left: 4px; padding: 1px 7px; border-radius: 9px; background: #ffe6a833; color: var(--cream); font-weight: 700; text-align: center; }
@@ -113,7 +129,7 @@ body { background: #020c1d; color: #fffbef; }
 #controls p.group { margin: 6px 0 5px; color: #fff9ee; font-size: 15px; }
 #night #themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
 #night #themes button { border: 1px solid var(--line); border-radius: 12px; font-size: 13px; line-height: 1.2; padding: 6px 3px; }
-#night :is(#themes, .chips) [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); border-color: var(--cream); }
+#night :is(#themes, .chips, #shapes) [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); border-color: var(--cream); }
 #night .chips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin-bottom: 8px; }
 #night .chips button { min-width: 0; min-height: 38px; padding: 0 2px; border: 1px solid var(--line); border-radius: 19px; font-size: 14px; }
 #themes button::before { content: ""; display: block; height: 24px; border-radius: 6px; background: linear-gradient(145deg,#112d43,#129579,#ffdf93); margin-bottom: 5px; }
@@ -172,6 +188,13 @@ body { background: #020c1d; color: #fffbef; }
   #night dialog { padding: 18px; }
   #night #controls { width: 100%; max-width: none; max-height: 62dvh; margin: auto 0 0; padding: 14px 20px max(16px,env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
   #night #controls::backdrop { background: #0002; }
+  /* A phone's sheet keeps one height; a tab scrolls inside it, and Reset stays at its foot. */
+  #night #controls[open] { display: flex; flex-direction: column; height: 62dvh; overflow: hidden; }
+  #night #controls[open] > * { flex: none; }
+  #night #controls .panes { display: block; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #night #controls .pane[hidden] { display: none; }
+  #night #controls .tabs { margin-bottom: 10px; }
+  #night #controls .foot { margin-top: 8px; }
   #night #controls header { margin-bottom: 10px; }
   #night #controls label { min-height: 38px; }
   #night #controls input { min-height: 38px; }
@@ -179,6 +202,7 @@ body { background: #020c1d; color: #fffbef; }
   #night #controls p.group { margin: 4px 0 3px; font-size: 14px; }
   #night #themes button { padding: 4px 2px; }
   #night .chips button { font-size: 13px; }
+  #night #shapes button { min-height: 52px; }
   #night #themes button::before { height: 16px; }
   #night #controls .actions:has(#song) { margin-top: 7px; }
   #night #controls h2 { font-size: 20px; }

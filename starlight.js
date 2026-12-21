@@ -2,7 +2,7 @@ import {scene} from "./starlight-scene.js";
 import {music, SONGS} from "./starlight-music.js";
 import {handControls} from "./starlight-hands.js";
 import {boxes} from "./starlight-boxes.js";
-import {THEMES, SHAPES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, link, picture} from "./starlight-mine.js";
+import {THEMES, SHAPES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, link, picture, shorten, shortNow} from "./starlight-mine.js";
 
 const $ = id => document.getElementById(id);
 // A playable tree file (Save playable tree, starlight-keep.js) carries the tree, its maker's photos and their words,
@@ -105,6 +105,28 @@ for (const dialog of document.querySelectorAll("#night dialog")) {
   });
 }
 $("settings").onclick = () => $("controls").showModal();
+// The settings' three tabs: a press or the arrow keys pick one, and the panel opens on the one picked last.
+const tabs = [...document.querySelectorAll('#controls [role="tab"]')];
+function showTab(tab, focus) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = !on;
+  }
+  tab.closest("dialog").querySelector(".panes").scrollTop = 0;
+  if (focus) tab.focus();
+}
+for (const tab of tabs) {
+  tab.onclick = () => showTab(tab);
+  tab.onkeydown = event => {
+    const i = tabs.indexOf(tab), n = tabs.length;
+    const next = {ArrowRight: i + 1, ArrowLeft: i - 1 + n, Home: 0, End: n - 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    showTab(tabs[next % n], true);
+  };
+}
 // Expand shows just the tree. A laptop goes full screen until the mouse moves or a key is pressed. A phone goes full
 // screen where it can, and an iPhone, where a page can't, fills the page; either way the buttons stay gone until a
 // tap on the sky (the owner, 2026-12-20: "expand button on mobile don't show full screen without function buttons").
@@ -428,6 +450,7 @@ $("share").onclick = () => {
   if (shown.length === 1) return shown[0].click();
   if (!menu.hidden) return closeMenu(true);
   keepStatus.textContent = "";
+  if (!visiting) shorten(link(myTree()));  // the short link, made while the menu is open
   menu.hidden = false;
   $("share").setAttribute("aria-expanded", "true");
   shown.find(b => !b.disabled)?.focus();
@@ -452,7 +475,10 @@ addEventListener("resize", () => touch || closeMenu(false));
 const hasPhotos = () => photos.slice(0, giftCount()).some(Boolean);
 // Short, as a sent Christmas card says it: the title, and the tree's own greeting (the owner, 2026-12-20).
 $("shareLink").onclick = async () => {
-  const url = link(myTree()), data = {url, title: "A Christmas tree for you 🎄", text: $("words").textContent};
+  const long = link(myTree());
+  // The sheet needs the press itself, so it takes the short link only if it's back; Copy waits a moment for it.
+  let url = shortNow(long);
+  const data = {url, title: "A Christmas tree for you 🎄", text: $("words").textContent};
   if (touch && navigator.share && (!navigator.canShare || navigator.canShare(data))) {
     closeMenu(true);
     try { await navigator.share(data); }
@@ -460,6 +486,7 @@ $("shareLink").onclick = async () => {
     return;
   }
   try {
+    url = await Promise.race([shorten(long), new Promise(go => setTimeout(() => go(shortNow(long)), 1500))]);
     await navigator.clipboard.writeText(url);
     keepStatus.textContent = "Link copied. Paste it in a message to a friend." +
       (hasPhotos() ? " Your photos stay here: Save playable tree carries them." : "");

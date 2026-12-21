@@ -6,6 +6,13 @@ A Christmas tree you steer with your hand. Wave an open palm and it scatters int
 
 **[▶ Play it at agentclassroom.dev/art/gesture-tree](https://agentclassroom.dev/art/gesture-tree)**: free, no sign-in, nothing to install. Touch and a mouse work too; the camera is optional.
 
+## See it
+
+<table>
+<tr><td width="50%" align="center" valign="top"><img src="docs/looks.webp" alt="The tree in each of its eight colors, then its four shapes"><br><b>Make it yours</b>: eight colors and four shapes</td><td width="50%" align="center" valign="top"><img src="docs/sky.webp" alt="Snowfall turned up to a blizzard, then a firework"><br><b>Snow and fireworks</b>, from the settings</td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/gifts.webp" alt="A gift opens with its picture and caption, then the next one"><br><b>Open a gift</b>: a picture and a caption in each</td><td width="50%" align="center" valign="top"><img src="docs/phone.webp" alt="On a phone, the tree turns and scatters into stars" width="180"><br><b>On a phone</b>: drag, tap, scatter</td></tr>
+</table>
+
 ## What you can do
 
 - **Turn it** by dragging, or with two fingers in a V in front of the camera.
@@ -70,6 +77,7 @@ Opening `index.html` straight from disk won't work, because browsers block JavaS
 | `tree/` | The six gift pictures |
 | `vendor/` | three.js |
 | `site/` | The icons and sky pictures the page shares with the rest of the site |
+| `docs/` | The clips in this README, recorded from the page as it plays |
 
 ## Credits and license
 

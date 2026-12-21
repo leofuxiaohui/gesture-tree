@@ -22,7 +22,22 @@ const SHAPE_WIDTH = {
   tiered: t => { const local = t*3 - Math.min(2, Math.floor(t*3)); return .36 + .64*local**.85; },   // three layers
   slim: t => .52 + .1*Math.sin(Math.PI*t),
   spiral: () => 1,
+  // Four more (the owner, 2026-12-20: "add a few more tree shapes", then "all four"): a full fir, three clipped balls,
+  // a stack of four stars, and a tree that bends.
+  round: t => Math.sin(Math.PI*.62*t) / Math.sin(Math.PI*.62) / (t + .028),
+  topiary: t => {
+    for (const [mid, half] of [[.12, .11], [.39, .14], [.77, .21]]) {
+      if (Math.abs(t - mid) <= half) return (half*.95*Math.sqrt(1 - ((t - mid)/half)**2) + .008) / (.39*(t + .028));
+    }
+    return .012 / (.39*(t + .028));
+  },
+  star: t => { const local = t*4 - Math.min(3, Math.floor(t*4)); return 1.3*(.22 + .78*local**.8); },   // four stacked stars
+  wonky: t => .9 + .1*Math.sin(t*9),
 };
+// A star tree's five points, each of its four layers turned a tenth of a turn from the one above, so its edge zigzags
+// as it spins; a wonky tree's lean, as a share of its height: none at the foot, a good bend at the top (t 0).
+const RIDGES = {star: (angle, t) => .22 + .78*Math.abs(Math.cos(2.5*angle + Math.PI/2*Math.min(3, Math.floor(t*4))))**2};
+const LEAN = {wonky: t => .24*(1 - t)**2.2 - .05*Math.sin((1 - t)*Math.PI)};
 export const SHAPES = Object.keys(SHAPE_WIDTH);
 const TURNS = 4.3;   // the garland's turns, top to bottom; a spiral tree's lights follow them
 
@@ -66,14 +81,14 @@ function cloud(shape) {
     const spread = rand() - .5;
     const y = t * (.895 + .095 * reach ** 2) + (rand() - .5) * (.02 + .046*t);
     const angle = spiral ? y * TURNS * tau + spread * 1.05 : branch * 2.39996 + spread * .43;
-    const r = (.39 * t + .011) * wide(t) * (spiral ? .8 + .2 * reach : reach);
+    const r = (.39 * t + .011) * wide(t) * (spiral ? .8 + .2 * reach : reach) * (RIDGES[shape]?.(angle, t) ?? 1);
     const light = rand();
     const tint = light < .38 ? 0 : light < .7 ? 1 : light < .88 ? 2 : light < .955 ? 3 : 4;
     // Spiral arms with a dusting of outlying stars.
     const d = Math.pow(rand(), .8);
     const az = d * 4.4 + (i % 3) * tau/3 + (rand()-.5) * (rand() < .78 ? .5 : 5);
     points.push({
-      x: Math.sin(angle)*r, z: Math.cos(angle)*r, y,
+      x: Math.sin(angle)*r, z: Math.cos(angle)*r, y, lean: LEAN[shape]?.(y) ?? 0,
       u: d*Math.cos(az), v: d*Math.sin(az), w: (rand()-.5)*(rand()**2+.08),
       tint, phase: rand()*tau, size: (.003 + rand()**3 * .012) * (tint >= 3 ? 1.3 : 1),
     });
@@ -95,7 +110,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d");
   const snow = snowfall();
-  let points, shape, wide, spiral;
+  let points, shape, wide, spiral, lean = () => 0;
   let width, height, span, center, giftSize, theme, lights, halos, balls, ratio = 1;
   let elapsed = 0, mix = 0, last = 0, pending = 0;
   const white = sprite("#fffefa"), gold = sprite("#ffbc45","halo");
@@ -266,6 +281,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       points = cloud(shape);
       wide = SHAPE_WIDTH[shape];
       spiral = shape === "spiral";
+      lean = LEAN[shape] || (() => 0);
     }
     ctx.clearRect(0,0,width,height);
     snow(ctx, width, height, elapsed, state.flakes, state.snowfall);
@@ -291,7 +307,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       const y = (p.y-.507 + z*.025)*perspective;
       const gx = p.u*cos + p.v*sin;
       const gy = (p.v*cos - p.u*sin)*.4 + p.w*.32 - gx*.15;
-      const px = cx + size*(tree*x + swirl*p.w*.46) + radius*mix*gx;
+      const px = cx + size*(tree*(x + p.lean) + swirl*p.w*.46) + radius*mix*gx;
       const py = cy + size*(tree*y + mix*gy + .35*swirl*(p.u-.5*p.v));
       const flicker = .78 + .22 * Math.sin(elapsed*2.5+p.phase);
       const boost = lit(p.y)*tree;
@@ -311,7 +327,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
         const r = t*.373*wide(t)+.012;
         if (z*r <= lo || z*r > hi) continue;
         const depth = 1/(1-z*r*.37);
-        const x = cx + Math.sin(a)*r*size*depth;
+        const x = cx + (Math.sin(a)*r*depth + lean(t))*size;
         const y = cy + (t-.512 + z*r*.025)*size*depth;
         const bright = (.09 + .88*Math.max(0,z+.14))*tree*Math.min(1,t*3.8) + lit(t)*tree;
         glow(lights[4],x,y,size*.008,bright*.78);
@@ -328,7 +344,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
         const reach = t*wide(t);
         const z = Math.cos(a)*reach*.35, d = 1/(1-z*.37);
         if (z <= lo || z > hi) continue;
-        const x = cx + Math.sin(a)*size*reach*.36*d;
+        const x = cx + (Math.sin(a)*reach*.36*d + lean(t))*size;
         const y = cy + (t-.52+z*.025)*size*d;
         const tint = [5,4,5,3,1][i%5];
         const r = size*(.008 + .008*(i%3)/2)*d;
@@ -356,7 +372,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       const z = Math.cos(a)*r;
       const perspective = 1/(1-z*.37);
       const limit = cx - giftSize*.62;
-      const x = cx + Math.min(limit, Math.max(-limit, Math.sin(a)*r*size*perspective));
+      const x = cx + Math.min(limit, Math.max(-limit, Math.sin(a)*r*size*perspective)) + lean(h)*size;
       const y = cy + (h-.507 + z*.025)*size*perspective;
       const scale = perspective * Math.max(0,1-mix*2) * few * grow;
       const lift = button.matches(":hover,:focus-visible,.aim") ? 1.22 : 1;
@@ -380,12 +396,12 @@ export function scene(canvas, gifts, state, paint, starButton) {
       ctx.globalCompositeOperation = "lighter";
     }
     ctx.globalCompositeOperation = "source-over";
-    const starY = cy-size*(.542*tree), starR = Math.max(15,size*.063);
-    if (w < .3) glow(gold, cx, starY, starR*(3.4 + 4*(.3-w)), (.3-w)*3);
-    star(cx, starY, starR, elapsed);
+    const starY = cy-size*(.542*tree), starR = Math.max(15,size*.063), starX = cx + lean(0)*size*tree;
+    if (w < .3) glow(gold, starX, starY, starR*(3.4 + 4*(.3-w)), (.3-w)*3);
+    star(starX, starY, starR, elapsed);
     if (starButton) {
       starButton.hidden = tree < .5;
-      starButton.style.transform = 'translate('+cx+'px,'+starY+'px) translate(-50%,-50%)';
+      starButton.style.transform = 'translate('+starX+'px,'+starY+'px) translate(-50%,-50%)';
       starButton.style.width = starButton.style.height = Math.max(44, starR*2.6) + 'px';
     }
     if (moving || state.wave || state.turn || shells.length) invalidate();

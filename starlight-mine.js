@@ -1,7 +1,7 @@
 // The tree a visitor makes their own (the owner, 2026-12-20): the greeting and its season, the settings kept on this
 // device, the link that shares the tree, and a picture of it. starlight.js wires these to the page.
 export const THEMES = ["pine", "berry", "ice", "gold", "candy", "midnight", "snow", "plum"];
-export const SHAPES = ["classic", "tiered", "spiral", "slim"];   // starlight-scene.js draws each
+export const SHAPES = ["classic", "tiered", "spiral", "slim", "round", "topiary", "star", "wonky"];   // starlight-scene.js draws each
 const KEY = "starlight.settings";
 const MAX = 40;   // a greeting's length, so it fits on one line on a phone
 
@@ -65,6 +65,25 @@ export function link(tree) {
   // A tree sent to someone opens at /for-you, so its preview in a chat says it's for them (workshop/starlight.py).
   return location.origin + location.pathname.replace(/\/for-you\/?$/, "") + "/for-you#" + q;
 }
+
+// Shared, the tree goes as a short link, /s/ and 8 letters on the site (workshop/links.py; the owner, 2026-12-20:
+// "apply this rule for all the share links in our site"). The tree's own repo blanks SHORT (scripts/art_export.py), and a
+// tree the site can't shorten goes as its long link. shorten() starts it; shortNow() is the short one if it's back.
+const SHORT = "";
+const made = new Map(), ready = new Map();
+export function shorten(url) {
+  if (!SHORT || !/^https?:$/.test(location.protocol)) return Promise.resolve(url);
+  if (!made.has(url)) {
+    const u = new URL(url);
+    made.set(url, fetch(SHORT, {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({url: u.pathname + u.search + u.hash})})
+      .then(r => r.ok ? r.json() : Promise.reject(Error(r.status)))
+      .then(j => { const s = location.origin + j.url; ready.set(url, s); return s; })
+      .catch(() => url));
+  }
+  return made.get(url);
+}
+export const shortNow = url => ready.get(url) || url;
 
 // The tree as a picture, as it looks now: the sky (in the tree's colors), the lights and boxes, and the greeting.
 export async function picture(night, lights, title) {
