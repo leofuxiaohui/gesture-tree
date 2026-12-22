@@ -60,7 +60,7 @@ flowchart LR
 - **A fir, needle by needle.** In the Village the tree is a real fir (`starlight-fir.js`): branches grow from the trunk, twigs from the branches, and 150,000 needles from the twigs (56,000 on a phone). Each needle is one triangle, drawn many times over with instancing, and lit from its place on the tree: dark near the trunk, warm beside the fairy lights. A device that can't keep up draws fewer, and one without a graphics card gets a tree of lights.
 - **Decorations that spread.** `starlight-trims.js` hangs each bauble, stocking and gingerbread man as far as it can from the ones before it and from the gifts, so any number of them covers the whole tree.
 - **Gifts in depth.** three.js draws each gift box once into its own tile of an off-screen sheet. The scene paints those tiles into the canvas, and the same tiles go into a depth mask on the graphics card, so a light behind a box is hidden and one in front glows over it. Without WebGL, the gifts stay flat paper parcels.
-- **Hands in a worker.** `starlight-hands.js` doubles as its own Web Worker. Only after you allow the camera does it load [MediaPipe's gesture recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) and send frames to it off the main thread. A pinch isn't a built-in pose: it's the gap between thumb and index finger. A pose must hold for a moment before it acts, so a one-frame misread does nothing.
+- **Hands in a worker.** `starlight-hands.js` doubles as its own Web Worker. Only after you allow the camera does it load [MediaPipe's gesture recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer) and send frames to it off the main thread. The model comes with the page, in `starlight-hand-model/` (10 MB), so nothing is asked of another site. A pinch isn't a built-in pose: it's the gap between thumb and index finger. A pose must hold for a moment before it acts, so a one-frame misread does nothing.
 - **A small band.** Each carol is written as bars of chords and notes (`starlight-music.js`). The band plays the tune on music box bells, broken chords on piano and a soft string pad, with a little give in time and loudness (`starlight-band.js`).
 
 ## Run it yourself
@@ -80,6 +80,7 @@ Opening `index.html` straight from disk won't work, because browsers block JavaS
 | `index.html` | The page, as agentclassroom.dev serves it |
 | `starlight*.js`, `starlight.css` | The tree (it began as the Starlight Tree, so its files keep that name) |
 | `starlight-notes/` | Recorded instrument notes |
+| `starlight-hand-model/` | MediaPipe's hand model and the code that runs it |
 | `tree/` | The six gift pictures |
 | `vendor/` | three.js |
 | `site/` | The icons and sky pictures the page shares with the rest of the site |
@@ -88,7 +89,7 @@ Opening `index.html` straight from disk won't work, because browsers block JavaS
 ## Credits and license
 
 - Code (`*.js`, `*.css`, `index.html`): MIT, in [LICENSE](LICENSE).
-- Pictures, words and music: CC BY-NC-SA 4.0, in [LICENSE-ART.md](LICENSE-ART.md), which also lists what others made: three.js (MIT), MediaPipe (Apache 2.0, loaded from its CDN), the Great Vibes font (OFL) and the FluidR3 sound bank (CC BY 3.0).
+- Pictures, words and music: CC BY-NC-SA 4.0, in [LICENSE-ART.md](LICENSE-ART.md), which also lists what others made: three.js (MIT), MediaPipe (Apache 2.0), the Great Vibes font (OFL) and the FluidR3 sound bank (CC BY 3.0).
 
 ## Part of Agent Classroom
 

@@ -1,7 +1,9 @@
 // This module doubles as its own worker. Only the worker loads MediaPipe, and
 // only after the visitor has turned on the camera and granted permission.
-const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
-const MODEL = "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
+// It comes from this site, not from Google or jsDelivr, which can't be reached from everywhere (mainland China, the
+// owner's RedNote readers, 2026-12-22). Each file is gzipped and under 4.5 MB (starlight-hand-model/CREDITS.txt).
+// Worked out when asked: a playable tree runs from a file with no address of its own, where new URL() throws.
+const handModel = name => new URL("./starlight-hand-model/", import.meta.url).href + name;
 const POSES = {Open_Palm: "palm", Closed_Fist: "fist", Pointing_Up: "point", Victory: "victory"};
 const clamp = n => Math.max(0, Math.min(1, n));
 
@@ -32,15 +34,27 @@ export function gesture(result) {   // exported so a browser test can feed it a 
   return [kind || "none", clamp(1 - tip.x), clamp(tip.y), joints];
 }
 
+// Fetch a gzipped file, in one part or more, and unzip it.
+async function unzip(...parts) {
+  const blobs = await Promise.all(parts.map(async name => {
+    const answer = await fetch(handModel(name));
+    if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
+    return answer.blob();
+  }));
+  return new Response(new Blob(blobs).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
 async function listen() {
-  const {FilesetResolver, GestureRecognizer} = await import(VISION + "/vision_bundle.mjs");
-  const files = await FilesetResolver.forVisionTasks(VISION + "/wasm", true);
+  const [{GestureRecognizer}, wasm, task] = await Promise.all([
+    import(handModel("vision_bundle.mjs")), unzip("wasm.bin"), unzip("model-1.bin", "model-2.bin")]);
+  const files = {wasmLoaderPath: handModel("vision_wasm.mjs"),
+                 wasmBinaryPath: URL.createObjectURL(new Blob([wasm], {type: "application/wasm"}))};
   // A real GPU answers a frame several times faster than the CPU, but a software one (no graphics driver for
   // the browser) is slower: time the first 8 frames on the GPU, and if they took over 45 ms the page starts this
   // worker again on the CPU (a second model in the same worker doesn't load).
   let delegate = self.location.hash === "#cpu" ? "CPU" : "GPU", times = delegate === "GPU" ? [] : null, model;
   const make = () => GestureRecognizer.createFromOptions(files, {
-    baseOptions: {modelAssetPath: MODEL, delegate}, runningMode: "VIDEO", numHands: 1
+    baseOptions: {modelAssetBuffer: new Uint8Array(task), delegate}, runningMode: "VIDEO", numHands: 1
   });
   try { model = await make(); } catch { delegate = "CPU"; times = null; model = await make(); }
   self.onmessage = ({data: frame}) => {

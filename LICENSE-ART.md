@@ -21,5 +21,5 @@ The code (`*.js`, `*.css` and the `.html` pages) is under the MIT License in `LI
 - `vendor/three.module.js`, `vendor/three.core.js`: three.js, MIT (`vendor/three-LICENSE.txt`)
 - `starlight-notes/`: the FluidR3 GM sound bank by Frank Wen, CC BY 3.0, as rendered to MP3 by Benjamin Gleitzman (`starlight-notes/CREDITS.txt`)
 - `great-vibes.ttf`: the Great Vibes font, SIL Open Font License 1.1 (`great-vibes-OFL.txt`)
-- The hand model and MediaPipe Tasks Vision, Apache 2.0, are loaded from Google's servers only when you turn on Hand gestures; they aren't in this repo
+- `starlight-hand-model/`: MediaPipe Tasks Vision and its gesture recognizer model, by Google, Apache 2.0 (`starlight-hand-model/mediapipe-LICENSE.txt`, `starlight-hand-model/CREDITS.txt`)
 - The six carols are public domain
