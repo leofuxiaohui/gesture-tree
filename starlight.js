@@ -12,7 +12,7 @@ const KEPT = window.TreeKept || null;
 const file = path => window.TreeFiles?.[path] || path;
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
                hold:false, scattered:false, spin:8, density:8000, count:6, fireworks:25, turn:0, tilt:0,
-               shape:"spiral", flakes:1, snowfall:1,   // the snow: the card maker's Medium flakes, falling Light
+               shape:"classic", flakes:1, snowfall:1,   // the snow: the card maker's Medium flakes, falling Light
                // From WrapPlay's tree (the owner, 2026-12-21): the ornaments (0 to 100; baubles 50 is the usual 68; none to
                // start since "by default, these decorations are off"), what it celebrates (0 by the date), the
                // background (Galaxy to start: "make galaxy as the default one"), the photos circling and their frames,
@@ -390,7 +390,7 @@ function theme(value) {
 }
 // The light colors: the background brings its own (the owner, 2026-12-21: "no need to show ... 8 different colors";
 // then "simplfy some functions like light color", so the pickers went). A tree made with its own colors keeps them.
-const BACKGROUNDS = {0: {main: "", accent: "", shape: "classic"}, 1: {main: "#7fcf95", accent: "#ffc966", shape: "spiral"},
+const BACKGROUNDS = {0: {main: "", accent: "", shape: "classic"}, 1: {main: "#7fcf95", accent: "#ffc966", shape: "classic"},
                      4: {main: "#6f45e0", accent: "#a883ff", shape: "spiral"}};   // Village, Galaxy, Cherry blossom
 function backgroundColors() {
   const own = BACKGROUNDS[state.backdrop] || BACKGROUNDS[1];
@@ -435,7 +435,7 @@ for (const id in SWITCHES) $(id).onclick = () => flip(id, !state[SWITCHES[id]]);
 for (const group in CHOICES) for (const button of $(group).children) button.onclick = () => choose(group, button.dataset[CHOICES[group]]);
 // The background: Galaxy or the snowy Village, each with its own light colors (the owner, 2026-12-21: "only showing
 // two tree background ... make galaxy as the default one"), and Cherry blossom ("can we add a third theme"). Each has its
-// own usual shape, a full fir in the Village and a spiral in the sky; a shape you picked yourself stays.
+// own usual shape, classic but for the Cherry blossom's spiral (the owner, 2026-12-22); a shape you picked yourself stays.
 for (const button of $("backdrops").children) button.onclick = () => {
   const usualShape = state.shape === BACKGROUNDS[state.backdrop].shape;
   choose("backdrops", button.dataset.backdrop);
@@ -444,13 +444,14 @@ for (const button of $("backdrops").children) button.onclick = () => {
   redraw();
   persist();
 };
-// its picture is the one on its button (starlight.css), so nothing loads it before the panel shows it
+// its picture is the one on its button (starlight.css), so nothing loads it before the panel shows it; so is the decorations'
+state.painted = () => getComputedStyle($("trims").querySelector("i")).backgroundImage.match(/url\("?(.+?)"?\)/)[1];
 $("sleigh").onclick = () => redraw.sleigh(getComputedStyle($("sleigh").querySelector("i")).backgroundImage.match(/url\("?(.+?)"?\)/)[1])
   .catch(() => say("The sleigh’s picture didn’t load. Try again."));
 $("shower").onclick = () => redraw.shower();
 $("reset").onclick = () => {
   theme("pine");
-  choose("shapes", "spiral");
+  choose("shapes", "classic");
   state.flakes = 1;
   choose("snowfall", 1);
   for (const [group, usual] of [["backdrops", 1], ["ringChoice", 0], ["frameChoice", 0]]) choose(group, usual);

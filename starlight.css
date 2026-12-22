@@ -322,6 +322,11 @@ body { margin: 0; background: #020c1d; color: #fffbef; }
 #effects button[aria-pressed=true]::after { background-color: #ffe3a4; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='m2 5.2 2 2L8 3' fill='none' stroke='%2332260f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* The three decorations, each on or off, in a row */
 #night #trims { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+#night #trims button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; border-radius: 12px; }
+/* each with its picture, from the sheet the tree hangs them from (starlight-trims.js) */
+#trims i { width: 34px; height: 34px; background: url(site/art/starlight-ornaments.webp) 0 0 / 600% 200%; }
+#trims [data-trim="stockings"] i { background-position: 0 100%; }
+#trims [data-trim="ginger"] i { background-position: 60% 100%; }
 /* A tab taller than a short laptop's panel scrolls inside it, under the tabs; the panel itself never does. */
 #controls .panes { max-height: calc(93dvh - 272px); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 600px) { #night #backdrops i { height: 34px; } #night #backdrops button { font-size: 12.5px; } }

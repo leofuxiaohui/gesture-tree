@@ -14,8 +14,7 @@ function canvas(w, h = w) {
 // Ornaments, each drawn once at 96 px and then painted at its size: a stocking and a gingerbread man, in flat colors
 // with a soft shine, so they read at 14 px on a phone. (Candy canes and snowflakes came off the tree on 2026-12-21, the
 // owner: "remove snowflake and candy canes"; the cane still falls from the sleigh.)
-export const ORNAMENTS = ["stockings", "ginger"];
-export function ornamentSprites() {
+function ornamentSprites() {
   const out = {};
   {
     const [c, g] = canvas(96);
@@ -185,12 +184,51 @@ function sleighTeam(sheet) {
   };
 }
 
+// A falling star, once sharp and once soft (close to you, out of focus): five rounded points, folded along each, in gold.
+function fallingStars() {
+  const draw = blur => {
+    const [c, g] = canvas(96), p = Array.from({length: 10}, (_, i) => { const a = i*tau/10, r = i % 2 ? 14.5 : 31; return [48 + Math.sin(a)*r, 48 - Math.cos(a)*r]; });
+    if (blur) g.filter = "blur(3px)";
+    g.lineJoin = "round"; g.lineWidth = 5; g.strokeStyle = "#f6bd4e";
+    g.beginPath(); p.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x, y)); g.closePath(); g.stroke();
+    p.forEach(([x, y], i) => {
+      const [x2, y2] = p[(i + 1) % 10];
+      g.fillStyle = g.strokeStyle = i % 2 ? "#ffe9b0" : "#eda83a"; g.lineWidth = .8;
+      g.beginPath(); g.moveTo(48, 48); g.lineTo(x, y); g.lineTo(x2, y2); g.closePath(); g.fill(); g.stroke();
+    });
+    return c;
+  };
+  return [draw(false), draw(true)];
+}
+
 // The effects in the sky. Shooting stars go now and then while switched on; the sleigh and the star shower play once
 // when pressed. The lights draw with "lighter" so they glow; with less motion the sleigh glides slower, its reindeer
 // still, and nothing streaks.
 export function effects(calm) {
   let team = null, bag = null;
-  const meteors = [], drops = [];
+  const meteors = [], drops = [], glitter = [];
+  let stars = null;
+  function falling(ctx, d, glow, gold, sparkle) {
+    if (d.t < 0) return;
+    ctx.globalCompositeOperation = "lighter";
+    if (d.landed) {   // a soft light spreads where it came down
+      const k = d.landed/1.1;
+      glow(gold, d.x, d.y, d.r*(2 + 5*k), .7*(1 - k)**2, d.r*(.8 + 1.4*k));
+      return;
+    }
+    const fade = Math.min(1, d.t/.7)*(calm ? Math.max(0, Math.min(1, 7 - d.t)) : 1), beat = .72 + .28*Math.sin(d.t*(d.five ? 2.4 : 7) + d.sway);
+    glow(gold, d.x, d.y, d.r*3.4, .42*fade*beat);
+    if (!d.five) { sparkle(d.x, d.y, d.r*1.5, fade*beat); return; }
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = fade*(d.soft ? .62 : .7 + .3*d.near);
+    ctx.translate(d.x, d.y);
+    ctx.rotate(Math.sin(d.turn)*.7);
+    ctx.scale(calm ? 1 : .35 + .65*Math.abs(Math.cos(d.turn*1.3)), 1);   // it turns over as it falls
+    ctx.drawImage(d.soft ? stars[1] : stars[0], -d.r*1.5, -d.r*1.5, d.r*3, d.r*3);
+    ctx.restore();
+    ctx.globalCompositeOperation = "lighter";
+  }
   let nextMeteor = 0, ride = null;
   return {
     // url: the sleigh's picture, loaded the first time it's asked for
@@ -204,18 +242,29 @@ export function effects(calm) {
       bag ||= treats();
       ride = {t: 0, dir: Math.random() < .5 ? 1 : -1, gifts: [], dust: [], owed: 0, toss: 0, next: Math.floor(Math.random()*bag.length)};
     },
-    shower(width) {
-      for (let i = 0; i < 160; i++) drops.push({x: Math.random() * width, y: -Math.random() * 500 - 20, v: 120 + Math.random() * 260,
-                                                r: 1.5 + Math.random() * 3, t: 0, life: 3 + Math.random() * 2.5, sparkle: Math.random() < .2});
+    // Golden stars drift down for about 12 seconds (the owner, 2026-12-22: "make star shower nicer"; "Gentle golden
+    // rain"): five-pointed ones that turn as they fall and small ones that twinkle, each leaving glitter behind it, the
+    // near ones bigger, softer and faster, with a glow where each lands.
+    shower(width, height) {
+      if (drops.length > 160) return;
+      stars ||= fallingStars();
+      for (let i = Math.round(Math.min(84, Math.max(40, width*height/12500))); i--;) {
+        const near = Math.random()**1.5;
+        drops.push({near, x: Math.random()*width, y: -30, t: -Math.random()*6.2, v: height*(.125 + .1*near)*(calm ? .35 : 1),
+                    r: (4 + 15*near)*Math.min(1.1, Math.max(.72, width/1100)), sway: Math.random()*tau, turn: Math.random()*tau, spin: (Math.random() - .5)*1.6,
+                    floor: height*(.8 + .15*near), five: near > .16, soft: near > .86, owed: 0, landed: 0, top: calm ? Math.random()*height*.7 : 0});
+      }
     },
-    busy: () => meteors.length || drops.length || ride,
+    // The stars nearest you, in front of the tree.
+    near(ctx, glow, gold, sparkle) { for (const d of drops) if (d.near > .62) falling(ctx, d, glow, gold, sparkle); },
+    busy: () => meteors.length || drops.length || glitter.length || ride,
     draw(ctx, dt, elapsed, width, height, on, glow, light, gold, sparkle) {
-      // shooting stars: one every 1.2 to 3 s, from the upper sky down and to the left or right
+      // shooting stars: one every 2.5 to 5 s, slow enough to follow (the owner, 2026-12-22: "make shooting stars slower")
       if (on && !calm && elapsed > nextMeteor) {
         const dir = Math.random() < .5 ? -1 : 1;
         meteors.push({x: width * (.15 + .7 * Math.random()), y: height * (.03 + .25 * Math.random()), dir, t: 0,
-                      len: 90 + Math.random() * 160, life: .8 + Math.random() * .5, v: 520 + Math.random() * 380});
-        nextMeteor = elapsed + 1.2 + Math.random() * 1.8;
+                      len: 130 + Math.random() * 150, life: 2.2 + Math.random() * 1.1, v: 170 + Math.random() * 130});
+        nextMeteor = elapsed + 2.5 + Math.random() * 2.5;
       }
       if (!on) nextMeteor = elapsed + .5;
       ctx.globalCompositeOperation = "lighter";
@@ -231,16 +280,27 @@ export function effects(calm) {
         ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - dx * m.len, hy - dy * m.len); ctx.stroke();
         glow(light, hx, hy, 6, fade);
       }
-      // a shower of stars from the top of the sky
+      // the star shower: each star falls, sways and leaves glitter, and the far ones are drawn here, behind the tree
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i];
-        d.t += dt; d.y += d.v * dt * (calm ? .4 : 1);
-        if (d.t > d.life || d.y > height + 10) { drops.splice(i, 1); continue; }
-        const fade = Math.min(1, (d.life - d.t) / .8) * Math.min(1, d.t / .3);
-        glow(gold, d.x, d.y, d.r * 4, .8 * fade);
-        glow(light, d.x, d.y, d.r * 1.4, fade);
-        if (d.sparkle) sparkle(d.x, d.y, d.r * 2.4, fade * (.6 + .4 * Math.sin(d.t * 18)));
+        d.t += dt;
+        if (d.t < 0) continue;
+        if (d.top) { d.y = d.top; d.top = 0; }
+        if (d.landed) { if ((d.landed += dt) > 1.1) drops.splice(i, 1); continue; }
+        if (calm && d.t > 7) { drops.splice(i, 1); continue; }
+        d.y += d.v*dt; d.x += Math.cos(d.t*.9 + d.sway)*(8 + 16*d.near)*dt; d.turn += d.spin*dt;
+        if (d.y > d.floor) { d.landed = .001; continue; }
+        if (!calm) for (d.owed += dt*(5 + 9*d.near); d.owed > 1; d.owed--)
+          glitter.push({x: d.x + (Math.random() - .5)*d.r, y: d.y - d.r*Math.random(), t: 0, life: .8 + Math.random()*1.1, r: .7 + Math.random()*1.1*(.6 + d.near), beat: Math.random()*tau});
       }
+      for (let i = glitter.length - 1; i >= 0; i--) {
+        const g = glitter[i];
+        g.t += dt; g.y += 9*dt;
+        if (g.t > g.life) { glitter.splice(i, 1); continue; }
+        const fade = (1 - g.t/g.life)*(.55 + .45*Math.sin(g.t*13 + g.beat));
+        glow(gold, g.x, g.y, g.r*3.4, .5*fade); glow(light, g.x, g.y, g.r*1.2, fade);
+      }
+      for (const d of drops) if (d.near <= .62) falling(ctx, d, glow, gold, sparkle);
       // Santa's sleigh: over the sky in 8 s (15 with less motion), stardust streaming from its
       // runners and the hooves, dropping presents that fall and fade
       if (ride) {

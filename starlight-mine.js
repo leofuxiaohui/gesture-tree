@@ -29,19 +29,21 @@ export function clean(words) {
 // Version 3 starts on the Galaxy (2026-12-21): a tree kept before it had the Village, the classic shape, Steady
 // snow, 50 baubles and a color theme because those were the start then, so they go and the new start shows.
 // Version 4 (2026-12-21) starts with a slower turn and no decorations: a tree kept before it had 18 and 14 as the start.
+// Version 5 (2026-12-22) starts the Galaxy on the classic shape: a tree kept on version 3 or 4 there had the spiral as the start.
 const LOOK = ["theme", "backdrop", "lightMain", "lightAccent", "shape", "flakes", "snowfall", "baubles"];
 export function saved() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (!s || typeof s !== "object") return {};
-    if (![2, 3, 4].includes(s.v)) delete s.fireworks;
-    if (s.v !== 3 && s.v !== 4) for (const key of LOOK) delete s[key];
-    if (s.v !== 4) for (const [key, start] of [["spin", 18], ["baubles", 14]]) if (s[key] === start) delete s[key];
+    if (![2, 3, 4, 5].includes(s.v)) delete s.fireworks;
+    if (![3, 4, 5].includes(s.v)) for (const key of LOOK) delete s[key];
+    if (s.v !== 5 && (s.backdrop ?? 1) === 1 && s.shape === "spiral") delete s.shape;
+    if (s.v !== 4 && s.v !== 5) for (const [key, start] of [["spin", 18], ["baubles", 14]]) if (s[key] === start) delete s[key];
     return s;
   } catch { return {}; }
 }
 export function keep(tree) {
-  try { localStorage.setItem(KEY, JSON.stringify({...tree, v: 4})); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({...tree, v: 5})); return true; } catch { return false; }
 }
 export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }

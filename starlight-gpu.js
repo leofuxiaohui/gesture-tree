@@ -56,7 +56,8 @@ const TREE = `
   uniform vec3 u_k;          // the size and the strength of each point, for how many there are, and the smallest
   uniform vec3 u_colors[5];
   varying vec3 v_color;
-  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo, v_sharp;
+  uniform vec3 u_floats[4];  // the big soft lights' colors while scattered
   ${VIEW}
   float smoothk(float k) { k = clamp(k, 0., 1.); return k*k*(3. - 2.*k); }
   float lit(float h) {
@@ -82,11 +83,15 @@ const TREE = `
     float perspective = view(X, Y, Z);
     float deep = 1., fx = 0., fy = 0., fz = 0.;
     if (u_mix > 0.) {
-      float ax = a_scat.x*c + a_scat.z*s, az = a_scat.z*c - a_scat.x*s;
-      fz = az*u_tilt.y - a_scat.y*u_tilt.x;
+      // Each circles at its own speed, the inner ones faster, and rises, sinks and breathes (the scene's drift()).
+      float f = fract(a_more.z*3.7), turn = u_time*(.05 + .1*f)*(1.35 - .7*min(1., length(a_scat.xz)));
+      float ds = sin(turn), dc = cos(turn), swell = 1. + .06*sin(u_time*.4 + a_more.z*2.);
+      vec3 q = vec3((a_scat.x*dc + a_scat.z*ds)*swell, a_scat.y + .05*sin(u_time*(.25 + .35*f) + a_more.z), (a_scat.z*dc - a_scat.x*ds)*swell);
+      float ax = q.x*c + q.z*s, az = q.z*c - q.x*s;
+      fz = az*u_tilt.y - q.y*u_tilt.x;
       deep = 1./(1. - fz*.42);
       fx = u_center.x + ax*deep*u_fly.x;
-      fy = u_fly.z + (a_scat.y*u_tilt.y + az*u_tilt.x)*deep*u_fly.y;
+      fy = u_fly.z + (q.y*u_tilt.y + az*u_tilt.x)*deep*u_fly.y;
     }
     float z = tree*vz + u_mix*.4*fz;
     float near = clamp(.58 + vz*2.25, .1, 1.)*come + .85*(1. - come);   // on the ground, all of the galaxy shows
@@ -106,24 +111,38 @@ const TREE = `
     }
     // Which lights the fir keeps: one in thirty, bigger and steady; the rest come out as the stars scatter.
     float all = clamp(max(max(u_mix*1.6, u_form.x), 1. - come), 0., 1.), few = step(fract(a_more.z*7.7731), .033);
+    float r0 = r;
     r = max(u_k.z, r*u_k.x)*(u_fir > .5 ? mix(1. + .5*few, 1., all) : 1.);
     if (u_fir > .5) z += .05*few*(1. - all);
-    float R = r*(a_ground.w > .5 ? 2.16 : boost > .1 ? 1.25 : 1.);
+    // Clear, not dusty (the owner, 2026-12-22: "a bit blurry"): one light in seven is a bright, sharp star, the rest finer.
+    float bright = step(fract(a_more.z*5.171), .15)*(1. - u_form.x);
+    r = max(u_k.z, min(r*mix(.72, 1.15, bright), u_size*mix(.0024, .0046, bright)*mix(1., deep, u_mix)));
+    r = u_form.x > 0. ? mix(r, max(u_k.z, r0*u_k.x), u_form.x) : r;
+    // Scattered, one in 28 is a big soft light, now and then close by.
+    float big = step(fract(a_more.z*13.37), .036)*u_mix*(1. - u_form.x), own = fract(a_more.z*91.7);
+    r = mix(r, u_minwh*(.0045 + .016*own*own*own)*deep, big);
+    float R = r*max(1. + 1.6*big, a_ground.w > .5 ? 2.16 : boost > .1 ? 1.25 : 1.);
     gl_PointSize = min(u_maxsize, 2.*R*u_ratio);
     gl_Position = at(px, py, z);
+    v_sharp = (1. - big)*(1. - u_form.x);   // soft in a number or a greeting, as they were
     v_R = gl_PointSize/(2.*u_ratio)/r;
     v_px = r*u_ratio;
     int tint = int(a_more.y + .5);
     v_color = u_colors[0];
     for (int i = 1; i < 5; i++) if (i == tint) v_color = u_colors[i];
-    v_alpha = clamp(alpha*mix(u_k.y, max(u_k.y, .7), u_form.x), 0., 1.);   // brighter in a number or a greeting, to read
+    v_alpha = clamp(alpha*mix(u_k.y, max(u_k.y, .7), u_form.x)*mix(mix(.72, 2.7, bright), 1., u_form.x), 0., 1.);   // brighter in a number or a greeting, to read
     if (u_fir > .5) {
       float hue = fract(a_more.z*3.317);
       v_color = mix(hue < .62 ? vec3(1., .80, .45) : hue < .8 ? vec3(1., .32, .30) : hue < .92 ? vec3(.62, .82, 1.) : vec3(1.), v_color, all);
       v_alpha = mix(few*clamp(near*flicker*1.15, 0., 1.), v_alpha, all);
     }
     v_boost = u_fir > .5 && all < .5 && few < .5 ? 0. : boost > .1 ? clamp(boost*.5, 0., 1.)*u_k.y : 0.;
-    v_halo = 0.;
+    if (big > 0.) {
+      float hue = fract(a_more.z*29.31);
+      v_color = mix(v_color, hue < .5 ? u_floats[0] : hue < .72 ? u_floats[1] : hue < .88 ? u_floats[2] : u_floats[3], big);
+      v_alpha = mix(v_alpha, (.5 + .35*own)*flicker, big);
+    }
+    v_halo = big*.3*flicker;
     v_spark = a_ground.w > .5 ? clamp(alpha*pow(flicker, 4.), 0., 1.)*(u_fir > .5 ? max(all, few) : 1.) : 0.;
   }`;
 
@@ -134,9 +153,10 @@ const GROUND = `
   uniform vec3 u_k;
   uniform vec3 u_colors[5];
   varying vec3 v_color;
-  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo, v_sharp;
   ${VIEW}
   void main() {
+    v_sharp = 0.;
     // The galaxy on the ground, turning with the tree and on its own, the inner stars faster.
     float a = a_dust.y + u_turn.x + u_turn.y*.04*(.4/(a_dust.x + .25));
     float d = view(sin(a)*a_dust.x, .502 + a_dust.z, cos(a)*a_dust.x);
@@ -162,11 +182,11 @@ const PAINT = `
   precision mediump float;
   uniform vec3 u_accent;
   varying vec3 v_color;
-  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo, v_sharp;
   ${FALLOFF}
   void main() {
     vec2 q = (gl_PointCoord*2. - 1.)*v_R;   // in the light's own radius
-    float d = length(q), a = v_alpha*falloff(d);
+    float d = length(q), a = v_alpha*mix(falloff(d), 1. - smoothstep(.2, .95, d), v_sharp);   // a sharp light has an edge
     vec3 color = v_color*a;
     float sum = a;
     if (v_boost > 0.) {   // the band of light from the star: the lights turn gold
@@ -263,7 +283,7 @@ export function gpuLights({trees, grounds}, smooth = false) {
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
                           [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
-  let treeCount = 0, groundCount = 0, colors = new Float32Array(15), dusts = new Float32Array(15), accent = [1, 1, 1];
+  let treeCount = 0, groundCount = 0, colors = new Float32Array(15), dusts = new Float32Array(15), accent = [1, 1, 1], floats = new Float32Array(12);
   let width = 1, height = 1, ratio = 1;
   // Fewer points if this device can't keep up (the scene measures its frames); never fewer than the canvas drew.
   const shown = {trees, grounds};
@@ -344,15 +364,18 @@ export function gpuLights({trees, grounds}, smooth = false) {
     soft: /swiftshader|llvmpipe|softpipe|basic render/i.test(maker ? gl.getParameter(maker.UNMASKED_RENDERER_WEBGL) : ""),   // drawn without a graphics card
     count: () => ({trees: Math.min(shown.trees, treeCount), grounds: Math.min(shown.grounds, groundCount), needles: fir ? fir.shown : 0}),
     free() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
-    // The fir, as starlight-fir.js grows it, and the picture of the ornaments (their shapes hide the needles behind them).
-    plant({needles, solids, rope, ornaments}) {
+    // The fir, as starlight-fir.js grows it.
+    plant({needles, solids, rope}) {
       fir ||= {needles: gl.createBuffer(), solids: gl.createBuffer(), rope: gl.createBuffer(), corners: gl.createBuffer()};
       const fill = (buffer, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); };
       fill(fir.needles, needles); fill(fir.solids, solids); fill(fir.rope, rope);
       fill(fir.corners, new Float32Array([-1, 0, 1, 0, 0, 1]));
       Object.assign(fir, {count: needles.length/10, shown: needles.length/10, corner: solids.length/12, bulbs: rope.length/6});
+    },
+    // The decorations' picture (starlight-trims.js): their shapes hide the lights and the needles behind them.
+    trims(sheet) {
       gl.bindTexture(gl.TEXTURE_2D, trims);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, ornaments);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, sheet);
     },
     // The fir and its presents, solid: the scene lays them over its canvas, then the lights (draw, with kept) over both.
     // The masks are holes in it, where a photo or a bauble on the canvas is nearer.
@@ -390,6 +413,7 @@ export function gpuLights({trees, grounds}, smooth = false) {
       colors = new Float32Array(list.slice(0, 5).flatMap(rgb));
       accent = rgb(list[4]);
     },
+    floats(list) { floats = new Float32Array(list.flatMap(rgb)); },
     dusts(list) { dusts = new Float32Array(list.slice(0, 5).flatMap(rgb)); },
     // The tree's points, in the scene's own order: the first 8,000 are the canvas's, so a prefix is an even spread.
     shape(points) {
@@ -465,6 +489,7 @@ export function gpuLights({trees, grounds}, smooth = false) {
         const k = Math.min(1, Math.max(.5, Math.sqrt(8000/n)*1.3));
         gl.uniform3f(w.u_k, k, Math.min(1, 4800/(n*k*k)), .75);
         gl.uniform3fv(w.u_colors, colors);
+        gl.uniform3fv(w.u_floats, floats);
         bind(tree, treeBuffer, [["a_pos", 3], ["a_more", 4], ["a_scat", 3], ["a_ground", 4]]);
         bind(tree, formBuffer, [["a_form", 4]]);
         gl.drawArrays(gl.POINTS, 0, n);
