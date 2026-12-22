@@ -53,27 +53,42 @@ const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k*k*(3 - 2*k);
 // tasteful. can we make it more like galaxy?"): a near-black sky of fine stars and a few out-of-focus ones, and a
 // spiral galaxy of dust on the ground round the tree, its inner stars turning faster. Each style has its five dusts.
 const GALAXIES = {
-  1: ["#ffd98a", "#f3b86b", "#a6dcae", "#ffad8f", "#fff4dd"],   // the Galaxy (Rose and Violet were cut, 2026-12-21)
+  1: ["#ffcf73", "#f3b86b", "#6fd69b", "#ff9f8a", "#fff4dd"],   // the Galaxy (Rose and Violet were cut, 2026-12-21)
 };
+const REST = .3;   // the Galaxy is seen from a little above at rest (about 17 degrees): level, a disc is only a thin line
 const seeded = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-// The galaxy's dust (3,000 on the canvas, 28,000 on the graphics card; the first 3,000 are the same either way).
+// The galaxy's dust, a full disc (the owner, 2026-12-21, of a galaxy tree: "why ours don't look like [it] in term of how
+// dense the galaxy is?"; two bare arms before): twelve soft rings, dust between them, two faint arms, and one point in
+// twenty-five a bigger star that glows, a few with a sparkle. 3,000 on the canvas, 47,000 on the graphics card; the first
+// 3,000 are the same either way.
 const grounds = {};
-const ground = n => grounds[n] ||= (rand => Array.from({length: n}, (_, i) => {
-  const d = .1 + 1.3*rand()**.8;
-  return {d, a: (i % 2)*Math.PI + 2.1*Math.log(d/.1) + (rand() - .5)*(rand() < .8 ? .7 : 4), y: (rand() - .5)*.03,
-          tint: Math.floor(rand()*5), s: .0034 + rand()**3*.011, tw: rand()*tau};
+const TINTS = [0, 0, 0, 0, 2, 2, 2, 1, 1, 4, 4, 3];   // most of it gold and green, with some white and a little rose
+const ground = n => grounds[n] ||= (rand => Array.from({length: n}, () => {
+  const kind = rand(), star = rand() < .04, bell = (rand() + rand() + rand())/1.5 - 1;
+  let d, a = rand()*tau;
+  if (kind < .44) {   // the rings, wavering a little, wider and fuller further out
+    const k = Math.floor(rand()**.62*12), at = .2 + .052*k + .0062*k*k;
+    d = at + .009*Math.sin(3*a + k) + .005*Math.sin(7*a - k) + bell*(.016 + .0032*k);
+  } else if (kind < .8) d = Math.sqrt(.002 + 3*rand());
+  else {
+    d = .16 + 1.4*rand();
+    a = (rand() < .5 ? Math.PI : 0) + 2.1*Math.log(d/.1) + bell*.5;
+  }
+  return {d, a, y: bell*.008 - (star ? rand()**2*.05 : 0), tint: TINTS[Math.floor(rand()*12)],
+          s: star ? .009 + rand()**2*.012 : .0036 + rand()**3*.0066, tw: rand()*tau,
+          star: star ? rand() < .06 ? 2 : 1 : 0};
 }))(seeded(77));
 // The far stars: 420 on the canvas, 3,000 with the graphics card; one in five of the first 420 twinkles.
 const FIELD = (rand => Array.from({length: 3000}, () => ({x: rand(), y: rand(), tint: Math.floor(rand()*5), s: .7 + rand()**2*2.2,
                                                           tw: rand()*tau, sp: .4 + rand()*1.4})))(seeded(31));
 // How many points a device draws on its graphics card: a phone fewer (the owner, 2026-12-21: "87k+ atoms at 60 FPS").
-const BUDGET = {laptop: {trees: 56000, grounds: 28000, field: 3000}, phone: {trees: 20000, grounds: 9000, field: 1500}};
+const BUDGET = {laptop: {trees: 56000, grounds: 47000, field: 3000}, phone: {trees: 20000, grounds: 16000, field: 1500}};
 const BOKEH = (rand => Array.from({length: 9}, () => ({x: rand(), y: rand()*.8, r: .018 + rand()*.03, tint: Math.floor(rand()*5),
                                                         tw: rand()*tau})))(seeded(5));
 // The tree builds itself when it opens (the owner, 2026-12-21, after a galaxy tree: "when you open this page, you can
 // see how the tree is assembled. i want the similar effect"), in seconds from the first frame: the lights turn as a
 // galaxy on the ground, seen from above; from 0.7 s they rise, the foot first, coiling round as they climb, while the
-// view comes down level; the garland, the ornaments and the gifts follow them up; at 3.9 s the star lands and a band
+// view comes down; the garland, the ornaments and the gifts follow them up; at 3.9 s the star lands and a band
 // of light runs down the tree. With less motion, or in a test (unless it asks), the tree is simply there.
 const INTRO = 4.6;
 
@@ -167,13 +182,20 @@ export function scene(canvas, gifts, state, paint, starButton) {
   let width, height, span, center, giftSize, theme, lights, halos, balls, ratio = 1;
   let elapsed = 0, mix = 0, last = 0, pending = 0;
   const white = sprite("#fffefa"), gold = sprite("#ffbc45","halo");
-  let born = calm || (navigator.webdriver && !window.__intro) ? -1e9 : null, waved = false;
+  let age = calm || (navigator.webdriver && !window.__intro) ? INTRO : .25, waved = false;
   let galaxy = null, dusts, bokehs, field, fieldKey;
   // The lights on the graphics card where it can (?draw=canvas, or a browser without WebGL: the canvas, as before).
   const phone = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600;
   const budget = BUDGET[phone ? "phone" : "laptop"];
-  const gpu = /[?&]draw=canvas\b/.test(location.search) ? null : gpuLights(budget);
-  gpu?.ground(ground(budget.grounds));
+  let gpu = null, waiting = !/[?&]draw=canvas\b/.test(location.search);   // waiting: not asked for its drawing yet
+  function useCard() {
+    waiting = false;
+    gpu = gpuLights(budget);
+    gpu?.ground(ground(budget.grounds));
+    gpu?.size(width, height, ratio);
+    theme = shape = galaxy = null;   // the next frame sends it the colors, the points and the dusts
+    invalidate();
+  }
   const FLOOR = ground(3000);
   let slow = 0, frames = 0, revealed = false;
 
@@ -360,8 +382,14 @@ export function scene(canvas, gifts, state, paint, starButton) {
     const size = span;
     const cx = width/2, cy = center;
     const sin = Math.sin(state.angle), cos = Math.cos(state.angle);
-    if (born === null) born = now;
-    const age = (now - born)/1000, building = age < INTRO;
+    // The build starts once the graphics card is ready, and keeps its own clock: while the page is stopped (the gifts'
+    // boxes are made as the galaxy fades in, starlight-boxes.js) the clock stops too, so no part of it is skipped.
+    if (age < INTRO && !waiting) age += Math.min(wall, .1)*1.12;
+    if (waiting === true) {   // the far stars are on screen before its shaders are built, which stops the page
+      waiting = "asked";
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(useCard)));
+    }
+    const building = age < INTRO;
     // The words and the buttons wait for the tree: they come as the star lands (starlight.js fades them in).
     if (!revealed && (!building || age > 3.9)) { revealed = true; invalidate.built?.(); }
     // A device that can't keep up draws a third fewer lights, again each 1.5 s, down to what the canvas drew.
@@ -369,9 +397,11 @@ export function scene(canvas, gifts, state, paint, starButton) {
       frames++; slow += dt;
       if (frames === 90) { if (slow/frames > 1/40) gpu.fewer(); frames = slow = 0; }
     }
-    // Seen from above the galaxy at first, the view comes down level as the tree rises.
-    const above = building ? .95*(1 - smooth(age/3.8)) : 0;
-    const tilt = Math.min(1.25, (state.tilt || 0) + above);
+    // Seen from above the galaxy at first, the view comes down as the tree rises, and rests a little above the Galaxy;
+    // state.tilt is how far you tipped it from there.
+    const above = building ? .7*(1 - smooth(age/3.8)) : 0;
+    const rest = GALAXIES[state.backdrop] ? REST : 0;
+    const tilt = Math.min(1.25, (state.tilt || 0) + rest + above);
     const ts = Math.sin(tilt), tc = Math.cos(tilt);
     // How far a part of the tree at height t (0 top, 1 foot) has come in, lag seconds behind the lights.
     const rise = (t, lag) => building ? smooth((age - 1.5 - lag - (1 - t)*2)/.5) : 1;
@@ -426,7 +456,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
     const shapeAt = (pts, i) => { const j = i % (pts.length/2); return [bx + pts[2*j]*bw, by + pts[2*j+1]*bh]; };
     if (state.shape !== shape) {
       shape = SHAPE_WIDTH[state.shape] ? state.shape : "classic";
-      points = cloud(shape, gpu ? Math.max(12000, budget.trees) : 12000);
+      points = cloud(shape, waiting || gpu ? Math.max(12000, budget.trees) : 12000);
       gpu?.shape(points);
       if (formTo) gpu?.form(formFrom, formTo);
       wide = SHAPE_WIDTH[shape];
@@ -435,7 +465,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
     }
     ctx.clearRect(0,0,width,height);
     // What the graphics card needs to place the lights this frame, as the canvas loop below works them out.
-    const useGpu = Boolean(gpu?.ok);
+    const useGpu = waiting || Boolean(gpu?.ok);
     let groundFade = 0, sheet = null;
     const masks = [];   // each gift's shape and depth, for the graphics card
     const u = {angle: state.angle, ts, tc, cx, cy, size, mix, swirl: Math.sin(mix*Math.PI), elapsed, age, building, w, front,
@@ -475,21 +505,22 @@ export function scene(canvas, gifts, state, paint, starButton) {
     sky.draw(ctx, wall, elapsed, width, height, !!state.meteors && moving, glow, lights[3], gold, sparkle);
     ctx.globalCompositeOperation = "lighter";
     view(0, .502, 0);
-    const floor = cy + vy*size, flat = 1 + 3.5*Math.abs(ts);   // seen from above or below, the glow on the snow is rounder
-    glow(halos[1],cx,floor,size*.62,.53*tree*shown,size*.11*flat);
-    glow(halos[2],cx,floor,size*.38,.38*tree*shown,size*.05*flat);
+    const floor = cy + vy*size, flat = 1 + 3.5*Math.abs(ts), pool = galaxy ? .45 : 1;   // seen from above or below, the glow on the snow is rounder
+    glow(halos[1],cx,floor,size*.62,.53*pool*tree*shown,size*.11*flat);
+    glow(halos[2],cx,floor,size*.38,.38*pool*tree*shown,size*.05*flat);
     glow(halos[0],cx,cy+size*.2,size*.45,.38*tree*rise(.5, 0),size*.6);
     glow(halos[1],cx,cy,size*.94,.56*mix*(1-formMix),size*.52);
     // The galaxy on the ground, turning with the tree and on its own, the inner stars faster.
     if (galaxy) {
-      const fade = shown*(1 - .7*formMix)*(.35 + .65*tree);
+      const fade = shown*(1 - .92*formMix)*(.35 + .65*tree);
       if (useGpu) groundFade = fade;   // drawn with the tree, below
       else for (const q of FLOOR) {
         const a = q.a + state.angle + elapsed*.04*(.4/(q.d + .25));
         const d = view(Math.sin(a)*q.d, .502 + q.y, Math.cos(a)*q.d);
         const x = cx + vx*size, y = cy + vy*size;
         if (x < -9 || x > width + 9 || y < -9 || y > height + 9) continue;
-        glow(dusts[q.tint], x, y, Math.max(1.2, q.s*size*d), fade*(.62 + .38*Math.sin(elapsed*1.2 + q.tw)));
+        const edge = 1 - .75*smooth((q.d - .8)/.9);
+        glow(dusts[q.tint], x, y, Math.max(1.2, q.s*size*d), fade*edge*(.62 + .38*Math.sin(elapsed*1.2 + q.tw)));
       }
     }
     const swirl = Math.sin(mix*Math.PI);
@@ -631,7 +662,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       button.style.transform = 'translate('+x+'px,'+y+'px) translate(-50%,-50%) scale('+scale+') rotate('+(Math.sin(a)*9 + tumble*Math.sin(elapsed*.7 + i)*40)+'deg)';
       button.style.zIndex = Math.round(50 + z*100);
       return {shown, x, y, z, scale, lift, size: giftSize*.56, turn: a + tumble*(elapsed*(.6 + .12*(i%4)) + i),
-              swing: Math.sin(elapsed*1.6 + i*1.7)*.07*tree, tip: tumble*Math.sin(elapsed*.8 + i*2.1)*.9 + tree*(state.tilt || 0)*.8,
+              swing: Math.sin(elapsed*1.6 + i*1.7)*.07*tree, tip: tumble*Math.sin(elapsed*.8 + i*2.1)*.9 + tree*((state.tilt || 0) + rest)*.8,
               roll: tumble*Math.sin(elapsed*.6 + i*1.3)*.7, loose: mix > .3 || !!state.ring,
               shade: tree*(.5 + .5*Math.max(0, Math.min(1, .5 + tz/r*.6))) + mix*(.55 + .45*Math.max(0, Math.min(1, .5 + fz*.5)))};
     });
@@ -661,7 +692,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       ctx.globalCompositeOperation = "lighter";
     }
     // The graphics card's lights, over all of it at once; a gift's mask hides those behind it.
-    if (useGpu && gpu.draw(u, groundFade, masks, sheet)) {
+    if (useGpu && gpu?.draw(u, groundFade, masks, sheet)) {
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 1;
       ctx.drawImage(gpu.canvas, 0, 0, width, height);
@@ -712,6 +743,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
+  if (waiting && age >= INTRO) useCard();   // no opening to play: the whole tree in the first frame
   invalidate.measure = resize;
   invalidate.launch = (x, y) => { launch(x, y); invalidate(); };
   invalidate.sleigh = () => { sky.sleigh(); invalidate(); };            // Snow & sky, Effects

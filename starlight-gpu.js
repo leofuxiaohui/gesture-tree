@@ -1,6 +1,6 @@
 // The tree's lights and the galaxy on the ground, drawn on the graphics card (the owner, 2026-12-21, of a galaxy tree:
 // "has 87k+ atoms at 60 FPS to make it feels really smooth and real for a glaxy. how many atoms we have?"). The canvas
-// drew 12,000 points one by one at about 40 frames a second; WebGL draws 84,000 on a laptop and 29,000 on a phone, and
+// drew 12,000 points one by one at about 40 frames a second; WebGL draws 103,000 on a laptop and 36,000 on a phone, and
 // starlight-scene.js adds 3,000 far stars. Each point's place is worked out here as the scene's own loop works it
 // out (that loop still draws the tree where WebGL is missing): the build, the turn and the tilt, the scatter, the band
 // of light from the star and Celebrate's shapes. Each gift's shape is first drawn into a depth mask, at the gift's
@@ -52,7 +52,7 @@ const TREE = `
   uniform vec3 u_k;          // the size and the strength of each point, for how many there are, and the smallest
   uniform vec3 u_colors[5];
   varying vec3 v_color;
-  varying float v_alpha, v_boost, v_spark, v_R, v_px;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo;
   ${VIEW}
   float smoothk(float k) { k = clamp(k, 0., 1.); return k*k*(3. - 2.*k); }
   float lit(float h) {
@@ -111,40 +111,46 @@ const TREE = `
     for (int i = 1; i < 5; i++) if (i == tint) v_color = u_colors[i];
     v_alpha = clamp(alpha*u_k.y, 0., 1.);
     v_boost = boost > .1 ? clamp(boost*.5, 0., 1.)*u_k.y : 0.;
+    v_halo = 0.;
     v_spark = a_ground.w > .5 ? clamp(alpha*pow(flicker, 4.), 0., 1.) : 0.;
   }`;
 
 const GROUND = `
   attribute vec4 a_dust;     // its distance from the middle, its angle, its height and its twinkle
-  attribute vec2 a_tint;     // its color and its size
+  attribute vec3 a_tint;     // its color, its size, and 1 for a star that glows, 2 for one that sparkles
   uniform vec3 u_turn;       // the tree's angle, the time, and how strong the galaxy shows
   uniform vec3 u_k;
   uniform vec3 u_colors[5];
   varying vec3 v_color;
-  varying float v_alpha, v_boost, v_spark, v_R, v_px;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo;
   ${VIEW}
   void main() {
     // The galaxy on the ground, turning with the tree and on its own, the inner stars faster.
     float a = a_dust.y + u_turn.x + u_turn.y*.04*(.4/(a_dust.x + .25));
     float d = view(sin(a)*a_dust.x, .502 + a_dust.z, cos(a)*a_dust.x);
-    float r = max(u_k.z, max(1.2, a_tint.y*u_size*d)*u_k.x);
-    gl_PointSize = min(u_maxsize, 2.*r*u_ratio);
+    float star = step(.5, a_tint.z), beat = .5 + .5*sin(u_turn.y*(1. + .4*sin(a_dust.w*7.)) + a_dust.w);
+    float r = max(u_k.z, max(1.2, a_tint.y*u_size*min(d, 2.))*mix(u_k.x, max(.62, u_k.x), star));
+    float R = r*(1. + star*1.6);   // room for a star's glow, and its rays
+    gl_PointSize = min(u_maxsize, 2.*R*u_ratio);
     gl_Position = at(u_center.x + vx*u_size, u_center.y + vy*u_size, vz);
     v_R = gl_PointSize/(2.*u_ratio)/r;
     v_px = r*u_ratio;
     int tint = int(a_tint.x + .5);
     v_color = u_colors[0];
     for (int i = 1; i < 5; i++) if (i == tint) v_color = u_colors[i];
-    v_alpha = clamp(u_turn.z*(.62 + .38*sin(u_turn.y*1.2 + a_dust.w)), 0., 1.)*u_k.y;
+    // Thinner toward the rim, so the disc has no edge.
+    float edge = 1. - .75*smoothstep(.8, 1.7, a_dust.x);
+    v_alpha = clamp(u_turn.z*edge*mix(.45 + .55*beat, .45 + .4*beat, star), 0., 1.)*mix(u_k.y, 1., star);
     v_boost = 0.;
-    v_spark = 0.;
+    v_halo = star*.16*v_alpha;
+    v_spark = a_tint.z > 1.5 ? v_alpha*beat*beat*beat : 0.;
   }`;
 
 const PAINT = `
   precision mediump float;
   uniform vec3 u_accent;
   varying vec3 v_color;
-  varying float v_alpha, v_boost, v_spark, v_R, v_px;
+  varying float v_alpha, v_boost, v_spark, v_R, v_px, v_halo;
   ${FALLOFF}
   void main() {
     vec2 q = (gl_PointCoord*2. - 1.)*v_R;   // in the light's own radius
@@ -155,6 +161,11 @@ const PAINT = `
       float b = v_boost*falloff(d/1.25);
       color += u_accent*b;
       sum += b;
+    }
+    if (v_halo > 0.) {   // a star's soft glow, and a paler heart
+      float h = max(0., 1. - d/2.6);
+      color += v_color*v_halo*h*h + vec3(1., .97, .9)*v_alpha*.35*falloff(d*2.);
+      sum += v_halo*h*h;
     }
     if (v_spark > 0.) {   // a four-point sparkle, as the scene's sparkle() draws it
       vec2 k = abs(q)/1.54;
@@ -308,10 +319,10 @@ export function gpuLights({trees, grounds}) {
     },
     ground(points) {
       groundCount = Math.min(grounds, points.length);
-      const data = new Float32Array(groundCount*6);
+      const data = new Float32Array(groundCount*7);
       for (let i = 0; i < groundCount; i++) {
         const q = points[i];
-        data.set([q.d, q.a, q.y, q.tw, q.tint, q.s], i*6);
+        data.set([q.d, q.a, q.y, q.tw, q.tint, q.s, q.star], i*7);
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, groundBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -323,6 +334,7 @@ export function gpuLights({trees, grounds}) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clearDepth(1);
+      gl.depthMask(true);   // or the clear leaves the gifts' last shapes in: each gift cut a dark trail as it turned
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LESS);
@@ -356,10 +368,10 @@ export function gpuLights({trees, grounds}) {
         common(ground, u);
         const w = ground.where;
         gl.uniform3f(w.u_turn, u.angle, u.elapsed, fade);
-        const k = Math.min(1, Math.max(.45, Math.sqrt(3000/g)*1.3));
-        gl.uniform3f(w.u_k, k, Math.min(1, 3400/(g*k*k)), .7);
+        // Finer the more there are, and as bright: a full disc, not one light spread thinner.
+        gl.uniform3f(w.u_k, Math.min(1, Math.max(.45, Math.sqrt(9000/g))), .6, .6);
         gl.uniform3fv(w.u_colors, dusts);
-        bind(ground, groundBuffer, [["a_dust", 4], ["a_tint", 2]]);
+        bind(ground, groundBuffer, [["a_dust", 4], ["a_tint", 3]]);
         gl.drawArrays(gl.POINTS, 0, g);
         unbind();
       }

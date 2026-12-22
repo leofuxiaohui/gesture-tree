@@ -22,10 +22,15 @@ const RIBBONS = {
   cream: {color: 0xfbf1dc, metalness: 0, roughness: .36, sheen: 1, sheenColor: 0xffffff},
 };
 
+// Let the page draw a frame between two pieces of work (or carry on in a tab that isn't drawing).
+const breath = () => new Promise(done => { requestAnimationFrame(() => setTimeout(done)); setTimeout(done, 120); });
+
 export async function boxes(colors) {
   const THREE = await import("./vendor/three.module.js");
+  await breath(); await breath();   // the sky is on screen before this work starts
   const canvas = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true, preserveDrawingBuffer: true});
+  renderer.debug.checkShaderErrors = false;   // asking for each shader's errors makes the page wait for it to build
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
@@ -33,6 +38,7 @@ export async function boxes(colors) {
   const camera = new THREE.OrthographicCamera(-E, E, MID + E, MID - E, -10, 10);
   camera.position.z = 5;
 
+  await breath();
   // A warm room for the gold to reflect: a dark night with a bright warm ceiling and a teal glow from the tree.
   const room = new THREE.Scene();
   room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.MeshBasicMaterial({color: 0x0a1626, side: THREE.BackSide})));
@@ -47,6 +53,7 @@ export async function boxes(colors) {
   scene.environment = pmrem.fromScene(room, .04).texture;
   scene.environmentIntensity = .9;
   pmrem.dispose();
+  await breath();
   scene.add(new THREE.HemisphereLight(0xffe9c4, 0x0b3a4a, .7));
   const star = new THREE.DirectionalLight(0xffe2a8, 2.4); star.position.set(-1.2, 3, 4); scene.add(star);
   const rim = new THREE.DirectionalLight(0x5fe0c8, 1.1); rim.position.set(2, 1, -3); scene.add(rim);
@@ -122,6 +129,19 @@ export async function boxes(colors) {
     scene.add(hang);
     return {box, hang, wrap, ribbon, string};
   });
+
+  // Build the boxes' shaders and send their papers to the graphics card now, before the tree starts: left to the first
+  // frame that shows a box, that froze the opening for a fifth of a second as the gifts came.
+  for (const b of list) b.hang.visible = true;
+  await renderer.compileAsync(scene, camera);
+  renderer.setSize(64, 64, false);
+  for (const b of list) b.hang.visible = false;
+  for (const b of list) {   // a few boxes at a time: each sends its paper up
+    b.hang.visible = true;
+    renderer.render(scene, camera);
+    b.hang.visible = false;
+    if (list.indexOf(b) % 4 === 3) await breath();
+  }
 
   let tile = 0;
   // places: one per gift, {shown, scale, size, lift, turn, swing, shade, and tip, roll and loose as it flies} (size in CSS pixels per unit at scale 1).

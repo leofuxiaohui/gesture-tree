@@ -123,7 +123,7 @@ function scatter(out) {
   }
   // Scattered, the gifts fly with the stars and still open: tap one, or pinch, and pinch again for the next (the owner,
   // 2026-12-21, from WrapPlay: flip through the photos by hand while the stars are out).
-  $("scatter").querySelector("span").textContent = out ? "Gather stars" : "Scatter stars";
+  $("scatter").title = $("scatter").querySelector("span").textContent = out ? "Gather stars" : "Scatter stars";
   redraw();
 }
 $("scatter").onclick = () => scatter(!state.scattered);
@@ -983,7 +983,7 @@ const hands = handControls(document.querySelector("#monitor video"),gesture,(sta
   usingCamera = status === "loading" || status === "active";
   $("monitor").hidden = !usingCamera;
   $("camera").setAttribute("aria-pressed", usingCamera);
-  $("camera").querySelector("span").textContent = usingCamera ? "Stop camera" : "Hand gestures";
+  $("camera").title = $("camera").querySelector("span").textContent = usingCamera ? "Stop camera" : "Hand gestures";
   $("pose").textContent = message;
   if (status === "error") say(message);
 });
