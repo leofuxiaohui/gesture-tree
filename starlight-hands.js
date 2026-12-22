@@ -34,12 +34,21 @@ export function gesture(result) {   // exported so a browser test can feed it a 
   return [kind || "none", clamp(1 - tip.x), clamp(tip.y), joints];
 }
 
-// Fetch a gzipped file, in one part or more, and unzip it.
+// Fetch a gzipped file, in one part or more, and unzip it, telling the page how much of the 10 MB has come.
+const HAND_BYTES = 9594943;   // wasm.bin and both model parts
+let come = 0, told = -1;
 async function unzip(...parts) {
   const blobs = await Promise.all(parts.map(async name => {
     const answer = await fetch(handModel(name));
     if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
-    return answer.blob();
+    const chunks = [], reader = answer.body.getReader();
+    for (let {done, value} = await reader.read(); !done; {done, value} = await reader.read()) {
+      chunks.push(value);
+      come += value.length;
+      const percent = Math.floor(come / HAND_BYTES * 100);
+      if (percent > told) self.postMessage({loaded: told = percent});
+    }
+    return new Blob(chunks);
   }));
   return new Response(new Blob(blobs).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
@@ -141,6 +150,10 @@ export function handControls(video, onGesture, onStatus) {
       function answer({data}) {
         if (current !== session) return;
         if (data === "error") return fail();
+        if (data?.loaded >= 0) {   // a digit-wide space keeps 9% as wide as 10%, so the preview never jumps; not when the CPU's model takes over: the tree is already playing
+          if (!session.ready) onStatus("loading", data.loaded < 100 ? `Loading hand tracking… ${String(data.loaded).padStart(2, "\u2007")}%` : "Starting hand tracking…");
+          return;
+        }
         clearTimeout(session.timer);
         if (data === "slow") {   // the tree keeps its last pose while the CPU's model loads (it's cached by now)
           session.worker.terminate();

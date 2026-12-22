@@ -159,7 +159,7 @@ body { margin: 0; background: #020c1d; color: #fffbef; }
 #monitor { position: absolute; left: var(--pad); top: 17%; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: #00182acc; overflow: hidden; pointer-events: none; width: clamp(100px,15vw,210px); font-size: 14px; }
 #monitor video { transform: scaleX(-1); width: 100%; display: block; }
 #bones { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
-#pose { display: block; padding: 7px; }
+#pose { display: block; padding: 7px; font-variant-numeric: tabular-nums; }
 #night #camera[aria-pressed=true] { background: #732831; border-color: #ff9f99; }
 #pointer { transition: left .05s linear, top .05s linear; position: absolute; border-radius: 50%; width: 28px; height: 28px; border: 2px solid white; box-shadow: 0 0 8px #fece74; background: conic-gradient(#ffe09b var(--progress,0%),#0004 0); pointer-events: none; transform: translate(-50%,-50%); }
 #notice:not(:empty), #night noscript { position: absolute; background: #0a2035f5; padding: 12px 20px; text-align: center; top: 23%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 84%; border: 1px solid var(--line); border-radius: 12px; }
