@@ -53,7 +53,8 @@ const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k*k*(3 - 2*k);
 // tasteful. can we make it more like galaxy?"): a near-black sky of fine stars and a few out-of-focus ones, and a
 // spiral galaxy of dust on the ground round the tree, its inner stars turning faster. Each style has its five dusts.
 const GALAXIES = {
-  1: ["#ffcf73", "#f3b86b", "#6fd69b", "#ff9f8a", "#fff4dd"],   // the Galaxy (Rose and Violet were cut, 2026-12-21)
+  // the Galaxy (Rose and Violet were cut, 2026-12-21): a warm heart, blue arms, a little rose, white
+  1: ["#ffd48a", "#ffb48c", "#8fb0ff", "#d48fe0", "#fff6e8"],
 };
 const REST = .3;   // the Galaxy is seen from a little above at rest (about 17 degrees): level, a disc is only a thin line
 const seeded = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -62,25 +63,43 @@ const seeded = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>>
 // twenty-five a bigger star that glows, a few with a sparkle. 3,000 on the canvas, 47,000 on the graphics card; the first
 // 3,000 are the same either way.
 const grounds = {};
-const TINTS = [0, 0, 0, 0, 2, 2, 2, 1, 1, 4, 4, 3];   // most of it gold and green, with some white and a little rose
+// Its colors run as a real galaxy's do (the owner, 2026-12-21: "how can we make glaxiy more pretty and real?"): old gold
+// stars in the middle, young blue ones out in the arms, a little rose where stars are born, white all over.
+const tintAt = (d, k, spread) => {
+  if (k < .12) return 4;
+  const cool = smooth((d + spread - .3)/.75);
+  return k < .12 + .88*(1 - cool) ? (k*97 % 1 < .62 ? 0 : 1) : (k*97 % 1 < .8 ? 2 : 3);
+};
 const ground = n => grounds[n] ||= (rand => Array.from({length: n}, () => {
   const kind = rand(), star = rand() < .04, bell = (rand() + rand() + rand())/1.5 - 1;
   let d, a = rand()*tau;
-  if (kind < .44) {   // the rings, wavering a little, wider and fuller further out
+  if (kind < .36) {   // the rings, wavering a little, wider and fuller further out
     const k = Math.floor(rand()**.62*12), at = .2 + .052*k + .0062*k*k;
     d = at + .009*Math.sin(3*a + k) + .005*Math.sin(7*a - k) + bell*(.016 + .0032*k);
-  } else if (kind < .8) d = Math.sqrt(.002 + 3*rand());
+  } else if (kind < .68) d = Math.sqrt(.002 + 3*rand());
   else {
     d = .16 + 1.4*rand();
     a = (rand() < .5 ? Math.PI : 0) + 2.1*Math.log(d/.1) + bell*.5;
   }
-  return {d, a, y: bell*.008 - (star ? rand()**2*.05 : 0), tint: TINTS[Math.floor(rand()*12)],
-          s: star ? .009 + rand()**2*.012 : .0036 + rand()**3*.0066, tw: rand()*tau,
+  return {d, a, y: bell*.008 - (star ? rand()**2*.05 : 0), tint: tintAt(d, rand(), (rand() - .5)*.5),
+          s: star ? .008 + rand()**3*.013 : .0033 + rand()**4*.0072, tw: rand()*tau,
           star: star ? rand() < .06 ? 2 : 1 : 0};
 }))(seeded(77));
-// The far stars: 420 on the canvas, 3,000 with the graphics card; one in five of the first 420 twinkles.
-const FIELD = (rand => Array.from({length: 3000}, () => ({x: rand(), y: rand(), tint: Math.floor(rand()*5), s: .7 + rand()**2*2.2,
-                                                          tw: rand()*tau, sp: .4 + rand()*1.4})))(seeded(31));
+// The mist between them: big, soft, very faint clouds of light along the arms.
+const MIST = (rand => Array.from({length: 150}, () => {
+  const d = .1 + 1.5*rand()**.9, arm = (rand() < .5 ? Math.PI : 0) + 2.1*Math.log(d/.1);
+  return {d, a: arm + (rand() + rand() - 1)*1.5, tint: [0, 1, 2, 3, 2][Math.min(4, Math.floor(d*2.4 + rand()*1.3))], s: .13 + .16*rand() + .08*d,
+          tw: rand()*tau};
+}))(seeded(9));
+// The far stars: 420 on the canvas, 3,000 with the graphics card; one in five of the first 420 twinkles. As in a real
+// sky, most are tiny and a few bright, and half of them lie along the Milky Way in the sky's picture, from the lower
+// left to the upper right (scripts/make_galaxy_sky.py).
+const BAND = {left: .60, right: .06, wide: .13};
+const FIELD = (rand => Array.from({length: 3000}, () => {
+  const x = rand(), band = rand() < .5, off = (rand() + rand() + rand() - 1.5)*BAND.wide*1.5;
+  return {x, y: band ? BAND.left + (BAND.right - BAND.left)*x + off : rand(), tint: [4, 4, 4, 2, 2, 0, 1][Math.floor(rand()*7)],
+          s: Math.min(2.9, .42*(1 - rand())**-.42), tw: rand()*tau, sp: .4 + rand()*1.4};
+}))(seeded(31));
 // How many points a device draws on its graphics card: a phone fewer (the owner, 2026-12-21: "87k+ atoms at 60 FPS").
 const BUDGET = {laptop: {trees: 56000, grounds: 47000, field: 3000}, phone: {trees: 20000, grounds: 16000, field: 1500}};
 const BOKEH = (rand => Array.from({length: 9}, () => ({x: rand(), y: rand()*.8, r: .018 + rand()*.03, tint: Math.floor(rand()*5),
@@ -179,11 +198,11 @@ export function scene(canvas, gifts, state, paint, starButton) {
   // Celebrate (starlight-show.js): state.form is {key, pts}, the points of a number or the greeting, and the stars fly
   // from where they are (or from the shape before) into it; formMix is how far they are from their usual place.
   let formMix = 0, formFrom = null, formTo = null, formT = 1, formKey = null, bulb;
-  let width, height, span, center, giftSize, theme, lights, halos, balls, ratio = 1;
+  let width, height, span, center, laid, giftSize, theme, lights, halos, balls, ratio = 1;
   let elapsed = 0, mix = 0, last = 0, pending = 0;
   const white = sprite("#fffefa"), gold = sprite("#ffbc45","halo");
   let age = calm || (navigator.webdriver && !window.__intro) ? INTRO : .25, waved = false;
-  let galaxy = null, dusts, bokehs, field, fieldKey;
+  let galaxy = null, dusts, bokehs, hearts, field, fieldKey;
   // The lights on the graphics card where it can (?draw=canvas, or a browser without WebGL: the canvas, as before).
   const phone = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600;
   const budget = BUDGET[phone ? "phone" : "laptop"];
@@ -196,7 +215,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
     theme = shape = galaxy = null;   // the next frame sends it the colors, the points and the dusts
     invalidate();
   }
-  const FLOOR = ground(3000);
+  const FLOOR = ground(3000), fog = document.createElement("canvas");
   let slow = 0, frames = 0, revealed = false;
 
   function resize() {
@@ -207,16 +226,20 @@ export function scene(canvas, gifts, state, paint, starButton) {
     canvas.height = height * ratio;
     ctx.setTransform(ratio,0,0,ratio,0,0);
     gpu?.size(width, height, ratio);
-    // The tree has the middle, from under the top buttons to the foot of the screen (the owner, 2026-12-21: "more space
-    // to showcase the tree in the middle"). Where the greeting reaches the middle, as on a phone, it starts under it.
-    const at = canvas.getBoundingClientRect(), bar = document.querySelector("#night .top").getBoundingClientRect();
-    const corner = document.querySelector("#corner")?.getBoundingClientRect();
-    let top = bar.bottom - at.top + Math.max(12, height*.02);
-    if (corner && corner.right - at.left > width*.42) top = Math.max(top, corner.bottom - at.top + 8);
-    const bottom = height - Math.max(22, height*.045);
+    // The tree has the middle, from the top of the screen (the owner, 2026-12-21: "more space to showcase the tree in the
+    // middle"), under any button or greeting that reaches it, as on a phone; full screen has neither. The Galaxy keeps
+    // the foot of the screen for its disc ("move the position of tree and everything a bit higher so we can show more
+    // glaxy"); the Village's tree stands low, on its snow.
+    const at = canvas.getBoundingClientRect(), night = document.querySelector("#night"), alone = night.matches(":fullscreen, .only");
+    const galaxy = Boolean(GALAXIES[laid = state.backdrop]);
+    const over = [...night.querySelectorAll(".top > *, #words, #countdown")].map(e => e.getBoundingClientRect())
+      .filter(r => r.width && r.right - at.left > width*.42 && r.left - at.left < width*.58);
+    const top = Math.max(16, height*.035, ...(alone ? [] : over.map(r => r.bottom - at.top + 8)));
+    const bottom = height - (galaxy ? height*.14 : Math.max(22, height*.045));
     span = Math.min((bottom - top) * .79, width * 1.03);
-    // A narrow screen leaves room the tree can't use: most of it goes above the star, so the tree stands low.
-    center = (top + bottom) / 2 + Math.max(0, (bottom - top) - span/.79)*.3;
+    // A narrow screen leaves room the tree can't use: for the Galaxy it goes to the disc, for the Village most
+    // of it goes above the star.
+    center = (top + bottom) / 2 + Math.max(0, (bottom - top) - span/.79)*(galaxy ? -.12 : .3);
     giftSize = Math.max(44, Math.min(80, span * .144));
     canvas.parentElement.style.setProperty("--size", giftSize + "px");
     invalidate();
@@ -352,6 +375,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
     const dt = last ? Math.min((now - last)/1000, .06) : 0;
     const wall = last ? Math.min((now - last)/1000, .25) : 0;   // the effects keep to the clock on a slow phone
     last = now;
+    if (laid !== state.backdrop) resize();
     const moving = !state.paused && !document.hidden;
     if (moving) {
       elapsed += dt;
@@ -463,6 +487,22 @@ export function scene(canvas, gifts, state, paint, starButton) {
       spiral = shape === "spiral";
       lean = LEAN[shape] || (() => 0);
     }
+    // The mist, all of it in a small picture stretched over the page: as soft, for a fraction of the pixels.
+    const mist = strength => {
+      const w = Math.ceil(width/6), h = Math.ceil(height/6), g = fog.getContext("2d");
+      if (fog.width !== w || fog.height !== h) { fog.width = w; fog.height = h; }
+      g.globalCompositeOperation = "source-over";
+      g.clearRect(0, 0, w, h);
+      g.globalCompositeOperation = "lighter";
+      for (const m of MIST) {
+        const a = m.a + state.angle + elapsed*.04*(.4/(m.d + .25)), d = Math.min(2, view(Math.sin(a)*m.d, .502, Math.cos(a)*m.d));
+        const x = (cx + vx*size)/6, y = (cy + vy*size)/6, r = m.s*size*d/6;
+        g.globalAlpha = strength*(1 - .6*smooth((m.d - .9)/.85))*(.15 + .03*Math.sin(elapsed + m.tw));
+        g.drawImage(hearts[m.tint], x - r, y - r, r*2, r*2);
+      }
+      ctx.globalAlpha = 1;
+      ctx.drawImage(fog, 0, 0, w*6, h*6);
+    };
     ctx.clearRect(0,0,width,height);
     // What the graphics card needs to place the lights this frame, as the canvas loop below works them out.
     const useGpu = waiting || Boolean(gpu?.ok);
@@ -475,6 +515,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       galaxy = GALAXIES[state.backdrop] ? state.backdrop : 0;
       dusts = galaxy && GALAXIES[galaxy].map(c => sprite(c));
       bokehs = galaxy && GALAXIES[galaxy].map(c => sprite(c, "bokeh"));
+      hearts = galaxy && GALAXIES[galaxy].map(c => sprite(c, "halo"));
       if (galaxy) gpu?.dusts(GALAXIES[galaxy]);
     }
     const shown = building ? smooth(age/1.6) : 1;
@@ -495,7 +536,9 @@ export function scene(canvas, gifts, state, paint, starButton) {
       ctx.drawImage(field, 0, 0, width, height);
       for (let i = 0; i < 420; i += 5) {
         const f = FIELD[i];
-        glow(dusts[f.tint], f.x*width, f.y*height, f.s*2.1, (.25 + .75*Math.sin(elapsed*f.sp + f.tw)**2)*.9);
+        const beat = (.25 + .75*Math.sin(elapsed*f.sp + f.tw)**2)*.9;
+        glow(dusts[f.tint], f.x*width, f.y*height, f.s*2.1, beat);
+        if (f.s > 1.5) sparkle(f.x*width, f.y*height, f.s*3.2, beat*.8);
       }
       ctx.globalCompositeOperation = "source-over";
     }
@@ -505,9 +548,16 @@ export function scene(canvas, gifts, state, paint, starButton) {
     sky.draw(ctx, wall, elapsed, width, height, !!state.meteors && moving, glow, lights[3], gold, sparkle);
     ctx.globalCompositeOperation = "lighter";
     view(0, .502, 0);
-    const floor = cy + vy*size, flat = 1 + 3.5*Math.abs(ts), pool = galaxy ? .45 : 1;   // seen from above or below, the glow on the snow is rounder
-    glow(halos[1],cx,floor,size*.62,.53*pool*tree*shown,size*.11*flat);
-    glow(halos[2],cx,floor,size*.38,.38*pool*tree*shown,size*.05*flat);
+    const floor = cy + vy*size, flat = 1 + 3.5*Math.abs(ts);   // seen from above or below, the glow on the snow is rounder
+    if (galaxy) {   // the galaxy's own heart, old gold stars too many to see one by one
+      const heart = (.4 + .6*tree)*shown*(1 - .9*formMix);
+      mist(heart);
+      glow(hearts[1],cx,floor,size*1.05,.34*heart,size*.17*flat);
+      glow(hearts[0],cx,floor,size*.5,.52*heart,size*.085*flat);
+    } else {
+      glow(halos[1],cx,floor,size*.62,.53*tree*shown,size*.11*flat);
+      glow(halos[2],cx,floor,size*.38,.38*tree*shown,size*.05*flat);
+    }
     glow(halos[0],cx,cy+size*.2,size*.45,.38*tree*rise(.5, 0),size*.6);
     glow(halos[1],cx,cy,size*.94,.56*mix*(1-formMix),size*.52);
     // The galaxy on the ground, turning with the tree and on its own, the inner stars faster.
@@ -746,9 +796,11 @@ export function scene(canvas, gifts, state, paint, starButton) {
   if (waiting && age >= INTRO) useCard();   // no opening to play: the whole tree in the first frame
   invalidate.measure = resize;
   invalidate.launch = (x, y) => { launch(x, y); invalidate(); };
-  invalidate.sleigh = () => { sky.sleigh(); invalidate(); };            // Snow & sky, Effects
+  invalidate.sleigh = url => sky.sleigh(url).then(invalidate);          // Extras, Effects
   invalidate.shower = () => { sky.shower(width); invalidate(); };
   invalidate.size = () => [width, height];
+  // Where the tree stands, in shares of the page: its foot, and how tall it is (scripts/uat/tree_real_galaxy.py).
+  invalidate.place = () => ({foot: (center + .502*span)/height, tall: span/height});
   invalidate.busy = () => Boolean(sky.busy());
   // How many points this device draws, and where (scripts/uat/tree_galaxy87k.py reads it).
   invalidate.points = () => gpu?.ok ? {gpu: true, ...gpu.count(), field: budget.field}

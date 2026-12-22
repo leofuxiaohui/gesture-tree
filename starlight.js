@@ -176,6 +176,7 @@ let treeOnly = false;
 function only(on) {
   treeOnly = on;
   $("night").classList.toggle("only", on);
+  redraw.measure();
   if (!on) wake();
 }
 $("expand").hidden = !document.fullscreenEnabled && !touch;
@@ -193,6 +194,7 @@ $("expand").onclick = async () => {
 document.onfullscreenchange = () => {
   label($("expand"), document.fullscreenElement ? "Exit full screen" : "Full screen");
   if (!document.fullscreenElement && treeOnly) only(false);
+  redraw.measure();   // the greeting steps aside, or comes back
 };
 
 // On a TV: after 5 s with no mouse, touch or key, the buttons, the hint and the cursor fade (starlight.css).
@@ -413,7 +415,9 @@ for (const button of $("backdrops").children) button.onclick = () => {
   redraw();
   persist();
 };
-$("sleigh").onclick = () => redraw.sleigh();
+// its picture is the one on its button (starlight.css), so nothing loads it before the panel shows it
+$("sleigh").onclick = () => redraw.sleigh(getComputedStyle($("sleigh").querySelector("i")).backgroundImage.match(/url\("?(.+?)"?\)/)[1])
+  .catch(() => say("The sleigh’s picture didn’t load. Try again."));
 $("shower").onclick = () => redraw.shower();
 $("reset").onclick = () => {
   theme("pine");

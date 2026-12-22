@@ -139,7 +139,7 @@ const GROUND = `
     v_color = u_colors[0];
     for (int i = 1; i < 5; i++) if (i == tint) v_color = u_colors[i];
     // Thinner toward the rim, so the disc has no edge.
-    float edge = 1. - .75*smoothstep(.8, 1.7, a_dust.x);
+    float edge = 1. - .6*smoothstep(.9, 1.75, a_dust.x);
     v_alpha = clamp(u_turn.z*edge*mix(.45 + .55*beat, .45 + .4*beat, star), 0., 1.)*mix(u_k.y, 1., star);
     v_boost = 0.;
     v_halo = star*.16*v_alpha;
@@ -369,7 +369,7 @@ export function gpuLights({trees, grounds}) {
         const w = ground.where;
         gl.uniform3f(w.u_turn, u.angle, u.elapsed, fade);
         // Finer the more there are, and as bright: a full disc, not one light spread thinner.
-        gl.uniform3f(w.u_k, Math.min(1, Math.max(.45, Math.sqrt(9000/g))), .6, .6);
+        gl.uniform3f(w.u_k, Math.min(1, Math.max(.45, Math.sqrt(9000/g))), 1.15, .7);
         gl.uniform3fv(w.u_colors, dusts);
         bind(ground, groundBuffer, [["a_dust", 4], ["a_tint", 3]]);
         gl.drawArrays(gl.POINTS, 0, g);

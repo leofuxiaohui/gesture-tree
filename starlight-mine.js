@@ -116,10 +116,14 @@ export async function picture(night, lights, title) {
   const sky = getComputedStyle(night, "::before"), src = sky.backgroundImage.match(/url\("?([^")]+)"?\)/)?.[1];
   if (src) {
     const img = new Image(); img.src = src; await img.decode();
-    const [w, h] = sky.backgroundSize.split(" ").map((v, i) => v.endsWith("%") ? parseFloat(v) / 100 * (i ? r.height : r.width) : r.width);
+    let [w, h] = sky.backgroundSize.split(" ").map((v, i) => v.endsWith("%") ? parseFloat(v) / 100 * (i ? r.height : r.width) : r.width), x = 0, y = 0;
+    if (sky.backgroundSize === "cover") {   // the Galaxy's sky fills the page and keeps its shape
+      const fit = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight);
+      w = img.naturalWidth * fit; h = img.naturalHeight * fit; x = (r.width - w) / 2; y = (r.height - h) / 2;
+    }
     g.save();
     if (sky.filter && sky.filter !== "none") g.filter = sky.filter;
-    g.drawImage(img, 0, 0, w, h || r.height);
+    g.drawImage(img, x, y, w, h || r.height);
     g.restore();
     if (h && h < r.height) {   // a phone's sky fades into the night from 83% to 91% down (its mask)
       const night = g.fillStyle, fade = g.createLinearGradient(0, r.height * .83, 0, r.height * .91);
