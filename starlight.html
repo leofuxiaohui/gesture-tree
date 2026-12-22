@@ -111,6 +111,7 @@
         <div id="backdrops" class="styles" role="group" aria-labelledby="styleLabel">
           <button data-backdrop="1" aria-pressed="true"><i></i>Galaxy</button>
           <button data-backdrop="0" aria-pressed="false"><i></i>Village</button>
+          <button data-backdrop="4" aria-pressed="false"><i></i>Cherry blossom</button>
         </div>
         <p class="group" id="shapeLabel">Shape</p>
         <div id="shapes" class="shapes" role="group" aria-labelledby="shapeLabel">
@@ -127,20 +128,25 @@
         <div id="snowfall" class="chips" role="group" aria-labelledby="snowLabel">
           <button data-snowfall="-1" aria-pressed="false">None</button><button data-snowfall="1" aria-pressed="true">Light</button><button data-snowfall="3" aria-pressed="false">Heavy</button>
         </div>
-        <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
+        <label>Spin<input id="spin" type="range" min="0" max="100" value="8"></label>
       </div>
       <div class="pane" role="tabpanel" id="paneExtras" aria-labelledby="tabExtras" hidden>
+        <p class="group" id="occasionLabel">Celebrating</p>
+        <div id="occasions" class="chips" role="group" aria-labelledby="occasionLabel">
+          <button data-occasion="1" aria-pressed="true">Christmas</button><button data-occasion="2" aria-pressed="false">New Year</button>
+        </div>
         <!-- Each decoration on or off, at an amount that looks right (the owner, 2026-12-21: "simplfy ... docrations
              like snowflakes"); a tree made before keeps its own amounts. -->
         <p class="group" id="trimsLabel">Decorations</p>
         <div id="trims" class="chips" role="group" aria-labelledby="trimsLabel">
-          <button data-trim="baubles" aria-pressed="true">Baubles</button><button data-trim="canes" aria-pressed="false">Candy canes</button><button data-trim="stockings" aria-pressed="false">Stockings</button><button data-trim="ginger" aria-pressed="false">Gingerbread</button><button data-trim="snowflakes" aria-pressed="false">Snowflakes</button>
+          <button data-trim="baubles" aria-pressed="false">Baubles</button><button data-trim="stockings" aria-pressed="false">Stockings</button><button data-trim="ginger" aria-pressed="false">Gingerbread</button>
         </div>
         <label><span>Gifts <output id="countShown" for="count">6</output></span><input id="count" type="range" min="6" max="12" step="1" value="6"></label>
         <p class="group" id="ringLabel">Photos</p>
         <div id="ringChoice" class="chips" role="group" aria-labelledby="ringLabel">
           <button data-ring="0" aria-pressed="true">On the tree</button><button data-ring="1" aria-pressed="false">Circling it</button>
         </div>
+        <!-- The Village always hangs photos, so it hides this (starlight.css). -->
         <p class="group" id="frameLabel">Frame</p>
         <div id="frameChoice" class="chips" role="group" aria-labelledby="frameLabel">
           <button data-frame="0" aria-pressed="true">Gift box</button><button data-frame="1" aria-pressed="false">Polaroid</button>
@@ -208,7 +214,7 @@
     <p id="photoStatus" role="status">Photos stay in this browser.</p>
   </dialog>
   <!-- Celebrate (the owner, 2026-12-21, from WrapPlay's 庆祝模式): 3, 2, 1 in stars with the photos going round, then the
-       greeting in stars and fireworks. starlight-show.js plays it; ✕ or Escape stops it. -->
+       greeting in stars and fireworks; for the New Year, 10 to 1, then the year. starlight-show.js plays it; ✕ or Escape stops it. -->
   <div id="show" hidden>
     <div id="ring" aria-hidden="true"></div>
     <button class="round" id="stopShow" aria-label="Stop the show"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>

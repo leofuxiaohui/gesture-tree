@@ -11,9 +11,10 @@ function canvas(w, h = w) {
   return [c, c.getContext("2d")];
 }
 
-// Ornaments, each drawn once at 96 px and then painted at its size: a candy cane, a stocking, a gingerbread man and a
-// snowflake, in flat colors with a soft shine, so they read at 14 px on a phone.
-export const ORNAMENTS = ["canes", "stockings", "ginger", "snowflakes"];
+// Ornaments, each drawn once at 96 px and then painted at its size: a stocking and a gingerbread man, in flat colors
+// with a soft shine, so they read at 14 px on a phone. (Candy canes and snowflakes came off the tree on 2026-12-21, the
+// owner: "remove snowflake and candy canes"; the cane still falls from the sleigh.)
+export const ORNAMENTS = ["stockings", "ginger"];
 export function ornamentSprites() {
   const out = {};
   {
@@ -51,19 +52,84 @@ export function ornamentSprites() {
     for (const [x, y] of [[24, 54], [72, 54]]) { g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.stroke(); }
     out.ginger = c;
   }
-  {
-    const [c, g] = canvas(96);
-    g.translate(48, 48); g.lineCap = "round";
-    for (const [w, color] of [[9, "#3d8fe0"], [4, "#e9f6ff"]]) {
-      g.lineWidth = w; g.strokeStyle = color;
-      for (let i = 0; i < 6; i++) {
-        g.rotate(tau / 6);
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -38);
-        g.moveTo(0, -22); g.lineTo(-10, -32); g.moveTo(0, -22); g.lineTo(10, -32); g.stroke();
-      }
+  return out;
+}
+
+// What Santa throws out (the owner, 2026-12-21: "make santa throw out more stuff related to christmas"): sixteen things,
+// each drawn once at 96 px: presents, a candy cane, a stocking, a gingerbread man, a bell, baubles, a star, a wrapped
+// sweet, a teddy bear, holly, a mitten, a letter and a snowman.
+export function treats() {
+  const {canes, stockings, ginger} = ornamentSprites(), out = [];
+  const make = paint => { const [c, g] = canvas(96); g.lineCap = g.lineJoin = "round"; paint(g); out.push(c); };
+  const disc = (g, x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, tau); g.fill(); };
+  const oval = (g, x, y, rx, ry, turn, color) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, tau); g.fill(); };
+  for (const [box, lid, ribbon] of [["#c81f33", "#e8394c", "#ffe39a"], ["#23804c", "#35a566", "#ffe39a"], ["#f3ead6", "#fffaf0", "#d8323a"]]) make(g => {
+    g.fillStyle = box; g.beginPath(); g.roundRect(16, 38, 64, 50, 5); g.fill();
+    g.fillStyle = lid; g.beginPath(); g.roundRect(11, 28, 74, 18, 5); g.fill();
+    g.fillStyle = ribbon; g.fillRect(42, 28, 12, 60);
+    oval(g, 34, 20, 15, 9, .5, ribbon); oval(g, 62, 20, 15, 9, -.5, ribbon); disc(g, 48, 25, 6, "#fff3c4");
+  });
+  out.push(canes, stockings, ginger);
+  make(g => {   // a bell with a red bow
+    const gold = g.createLinearGradient(20, 0, 76, 0);
+    gold.addColorStop(0, "#c98518"); gold.addColorStop(.4, "#ffe59a"); gold.addColorStop(1, "#d99423");
+    disc(g, 48, 82, 8, "#b87412");
+    g.fillStyle = gold; g.beginPath(); g.moveTo(48, 20); g.bezierCurveTo(74, 22, 68, 58, 82, 74); g.lineTo(14, 74); g.bezierCurveTo(28, 58, 22, 22, 48, 20); g.fill();
+    g.fillStyle = "#fff0b8"; g.beginPath(); g.roundRect(12, 70, 72, 8, 4); g.fill();
+    oval(g, 35, 17, 14, 8, .45, "#d8263a"); oval(g, 61, 17, 14, 8, -.45, "#d8263a"); disc(g, 48, 20, 6, "#ff5c6c");
+  });
+  for (const [deep, light] of [["#a5142a", "#ff6a78"], ["#1d5fae", "#8fd0ff"]]) make(g => {   // a bauble with a gold band
+    const ball = g.createRadialGradient(36, 42, 3, 48, 54, 36);
+    ball.addColorStop(0, "#fff"); ball.addColorStop(.2, light); ball.addColorStop(1, deep);
+    g.fillStyle = "#ffd977"; g.fillRect(40, 12, 16, 12);
+    g.strokeStyle = "#ffd977"; g.lineWidth = 3; g.beginPath(); g.arc(48, 9, 5, 0, tau); g.stroke();
+    disc(g, 48, 54, 34, ball);
+    g.strokeStyle = "#ffe39a"; g.lineWidth = 5; g.beginPath(); g.ellipse(48, 55, 33, 8, 0, 0, Math.PI); g.stroke();
+  });
+  make(g => {   // a gold star
+    g.fillStyle = "#ffd75e"; g.strokeStyle = "#ffd75e"; g.lineWidth = 8;
+    g.beginPath(); for (let i = 0; i < 10; i++) { const a = i*tau/10, r = i % 2 ? 17 : 37; g.lineTo(48 + Math.sin(a)*r, 50 - Math.cos(a)*r); } g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#fff3c4"; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i*tau/10, r = i % 2 ? 9 : 20; g.lineTo(48 + Math.sin(a)*r, 50 - Math.cos(a)*r); } g.closePath(); g.fill();
+  });
+  make(g => {   // a wrapped sweet
+    g.fillStyle = "#ff8d9c"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(48 + s*20, 48); g.lineTo(48 + s*44, 28); g.lineTo(48 + s*38, 48); g.lineTo(48 + s*44, 68); g.closePath(); g.fill(); }
+    disc(g, 48, 48, 24, "#fff8ee");
+    g.fillStyle = "#e0263a"; for (let i = 0; i < 5; i++) { const a = i*tau/5; g.beginPath(); g.moveTo(48, 48); g.arc(48, 48, 24, a, a + tau/10); g.closePath(); g.fill(); }
+  });
+  make(g => {   // a teddy bear with a red bow
+    const fur = "#b9793f", pale = "#ecc58f";
+    for (const s of [-1, 1]) { disc(g, 48 + s*17, 16, 9, fur); disc(g, 48 + s*17, 16, 4.5, pale); oval(g, 48 + s*24, 58, 9, 14, s*-.5, fur); oval(g, 48 + s*15, 84, 12, 9, 0, fur); }
+    oval(g, 48, 64, 22, 23, 0, fur); oval(g, 48, 66, 13, 15, 0, pale); disc(g, 48, 29, 21, fur); oval(g, 48, 35, 10, 8, 0, pale);
+    disc(g, 40, 26, 2.8, "#2a1a10"); disc(g, 56, 26, 2.8, "#2a1a10"); oval(g, 48, 32, 3.6, 2.6, 0, "#2a1a10");
+    oval(g, 39, 50, 9, 5.5, .3, "#e0263a"); oval(g, 57, 50, 9, 5.5, -.3, "#e0263a"); disc(g, 48, 50, 4, "#ff6a78");
+  });
+  make(g => {   // holly: two leaves and three berries
+    for (const s of [-1, 1]) {
+      g.save(); g.translate(48, 56); g.rotate(s*1.05);
+      g.fillStyle = s < 0 ? "#1f8a4c" : "#2ea35e"; g.beginPath(); g.moveTo(0, 0);
+      for (const [x, y] of [[13, -10], [9, -18], [15, -28], [7, -36], [0, -50], [-7, -36], [-15, -28], [-9, -18], [-13, -10]]) g.lineTo(x, y);
+      g.closePath(); g.fill();
+      g.strokeStyle = "#a9e6be"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -4); g.lineTo(0, -42); g.stroke(); g.restore();
     }
-    out.snowflakes = c;
-  }
+    for (const [x, y] of [[40, 58], [56, 58], [48, 70]]) { disc(g, x, y, 9, "#d8202f"); disc(g, x - 3, y - 3, 2.6, "#ffb3b8"); }
+  });
+  make(g => {   // a mitten
+    g.fillStyle = "#2f79c4"; g.beginPath(); g.roundRect(26, 14, 38, 58, 19); g.fill(); oval(g, 70, 50, 9, 17, .55, "#2f79c4");
+    g.fillStyle = "#fff8ee"; g.beginPath(); g.roundRect(21, 66, 48, 18, 8); g.fill();
+    g.strokeStyle = "#fff8ee"; g.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = i*Math.PI/3; g.beginPath(); g.moveTo(45 - Math.cos(a)*12, 40 - Math.sin(a)*12); g.lineTo(45 + Math.cos(a)*12, 40 + Math.sin(a)*12); g.stroke(); }
+  });
+  make(g => {   // a letter to Santa, sealed with a heart
+    g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(8, 24, 80, 54, 5); g.fill();
+    g.strokeStyle = "#d9c7a4"; g.lineWidth = 3; g.beginPath(); g.moveTo(11, 28); g.lineTo(48, 56); g.lineTo(85, 28); g.stroke();
+    g.fillStyle = "#e0263a"; g.beginPath(); g.moveTo(48, 68); g.bezierCurveTo(28, 54, 38, 40, 48, 50); g.bezierCurveTo(58, 40, 68, 54, 48, 68); g.fill();
+  });
+  make(g => {   // a snowman
+    disc(g, 48, 68, 23, "#f4f9ff"); disc(g, 48, 36, 16, "#ffffff");
+    g.strokeStyle = "#d8263a"; g.lineWidth = 7; g.beginPath(); g.moveTo(35, 49); g.quadraticCurveTo(48, 55, 61, 49); g.lineTo(65, 63); g.stroke();
+    g.fillStyle = "#25304a"; g.fillRect(36, 4, 24, 16); g.beginPath(); g.roundRect(29, 18, 38, 5, 2); g.fill();
+    disc(g, 42, 34, 2.4, "#25304a"); disc(g, 54, 34, 2.4, "#25304a"); disc(g, 48, 66, 2.6, "#25304a"); disc(g, 48, 77, 2.6, "#25304a");
+    g.fillStyle = "#ff8a2a"; g.beginPath(); g.moveTo(47, 37); g.lineTo(62, 41); g.lineTo(47, 42); g.fill();
+  });
   return out;
 }
 
@@ -123,7 +189,7 @@ function sleighTeam(sheet) {
 // when pressed. The lights draw with "lighter" so they glow; with less motion the sleigh glides slower, its reindeer
 // still, and nothing streaks.
 export function effects(calm) {
-  let team = null;
+  let team = null, bag = null;
   const meteors = [], drops = [];
   let nextMeteor = 0, ride = null;
   return {
@@ -135,7 +201,8 @@ export function effects(calm) {
         await sheet.decode();
         team = sleighTeam(sheet);
       }
-      ride = {t: 0, dir: Math.random() < .5 ? 1 : -1, gifts: [], dust: [], owed: 0};
+      bag ||= treats();
+      ride = {t: 0, dir: Math.random() < .5 ? 1 : -1, gifts: [], dust: [], owed: 0, toss: 0, next: Math.floor(Math.random()*bag.length)};
     },
     shower(width) {
       for (let i = 0; i < 160; i++) drops.push({x: Math.random() * width, y: -Math.random() * 500 - 20, v: 120 + Math.random() * 260,
@@ -180,9 +247,10 @@ export function effects(calm) {
         const span = calm ? 15 : 8;
         ride.t += dt;
         const k = ride.t / span;
-        if (k > 1.3) ride = null;
+        if (k > 1 && !ride.gifts.length && !ride.dust.length) ride = null;
         else {
-          const w = Math.min(860, Math.max(430, width * .6)), size = w / LONG;
+          // Smaller since 2026-12-21 (the owner: "make santa sleigh smaller"): it was .6 of the page, 430 to 860.
+          const w = Math.min(500, Math.max(236, width * .36)), size = w / LONG;
           // It rides along the Milky Way, low on the left (under the greeting) and high on the right, whichever way it goes.
           const drop = Math.min(height * .3, width * .24);
           const path = k => {
@@ -220,24 +288,26 @@ export function effects(calm) {
             team(ctx, ride.t, calm);
             ctx.restore();
             ctx.globalCompositeOperation = "lighter";
-            if (Math.random() < dt * 1.6) { const [gx, gy] = place(-560, 40); ride.gifts.push({x: gx, y: gy, vx: -ride.dir * 30, vy: 10, t: 0,
-                                                            hue: Math.floor(Math.random() * 3)}); }
+            // He throws them out all the way over the sky, up and behind him, one of each before any comes again.
+            if (k > .06 && k < .97) for (ride.toss += dt * (calm ? 2.2 : 6.5); ride.toss > 1; ride.toss--) {
+              const [gx, gy] = place(-600 + Math.random()*300, -90 + Math.random()*110);
+              ride.gifts.push({x: gx, y: gy, vx: ride.dir * (60 - Math.random()*190), vy: calm ? 0 : -50 - Math.random()*110, t: 0,
+                               kind: ride.next++ % bag.length, r: (15 + Math.random()*8)*Math.min(1.15, Math.max(.85, width/1100)),
+                               turn: Math.random()*6, spin: calm ? 0 : (Math.random() - .5)*3.4});
+            }
           }
           for (let j = ride.gifts.length - 1; j >= 0; j--) {
             const g = ride.gifts[j];
-            g.t += dt; g.vy += 90 * dt; g.x += g.vx * dt; g.y += g.vy * dt;
-            if (g.t > 2.6) { ride.gifts.splice(j, 1); continue; }
-            const fade = 1 - g.t / 2.6;
-            glow(gold, g.x, g.y, 20, .5 * fade);
+            g.t += dt; g.vy = Math.min(230, g.vy + 170 * dt); g.vx *= Math.exp(-dt * .7);
+            g.x += g.vx * dt; g.y += g.vy * dt; g.turn += g.spin * dt;
+            const fade = Math.min(1, g.t * 6, (height * .97 - g.y) / (height * .12));   // they fall to the ground and fade as they land
+            if (g.y > height * .97) { ride.gifts.splice(j, 1); continue; }
+            glow(gold, g.x, g.y, g.r * 1.9, .38 * fade);
             ctx.globalCompositeOperation = "source-over";
-            ctx.globalAlpha = fade;
-            ctx.save();   // a small present, tumbling: the box, its lid, a ribbon and a bow
-            ctx.translate(g.x, g.y); ctx.rotate(Math.sin(g.t * 2.6 + g.hue) * .5);
-            const [box, lid, ribbon] = [["#c81f33", "#e8394c", "#ffe39a"], ["#23804c", "#35a566", "#ffe39a"], ["#f3ead6", "#fffaf0", "#d8323a"]][g.hue];
-            ctx.fillStyle = box; ctx.beginPath(); ctx.roundRect(-8, -5, 16, 13, 1.5); ctx.fill();
-            ctx.fillStyle = lid; ctx.beginPath(); ctx.roundRect(-9.5, -8, 19, 5, 1.5); ctx.fill();
-            ctx.fillStyle = ribbon; ctx.fillRect(-1.5, -8, 3, 16);
-            ctx.beginPath(); ctx.ellipse(-3.6, -10.4, 3.8, 2.3, .5, 0, tau); ctx.ellipse(3.6, -10.4, 3.8, 2.3, -.5, 0, tau); ctx.fill();
+            ctx.globalAlpha = Math.max(0, fade);
+            ctx.save();
+            ctx.translate(g.x, g.y); ctx.rotate(Math.sin(g.turn) * .6);
+            ctx.drawImage(bag[g.kind], -g.r, -g.r, g.r * 2, g.r * 2);
             ctx.restore();
             ctx.globalCompositeOperation = "lighter";
           }
@@ -262,7 +332,8 @@ export function shapeOf(text, font, width, height) {
   lines.forEach((line, i) => g.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.05));
   const data = g.getImageData(0, 0, w, h).data, pts = [];
   const step = Math.max(1, Math.round(Math.sqrt(w * h / 20000)));
-  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 120) pts.push(x / w, y / h);
+  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 120)
+    pts.push((x + (Math.abs(Math.sin(x*12.9 + y*78.2)*43758.5) % 1 - .5)*step*1.1) / w, (y + (Math.abs(Math.sin(x*39.3 + y*11.1)*24634.6) % 1 - .5)*step*1.1) / h);   // off the grid, as stars are
   // shuffle, the same way each time, so the stars spread over the whole shape however many there are
   let seed = 7;
   for (let i = pts.length / 2 - 1; i > 0; i--) {

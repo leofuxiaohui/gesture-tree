@@ -3,7 +3,7 @@ import {show} from "./starlight-show.js";
 import {music, SONGS} from "./starlight-music.js";
 import {handControls} from "./starlight-hands.js";
 import {boxes} from "./starlight-boxes.js";
-import {THEMES, SHAPES, USUAL, season, greetingFor, clean, saved, keep, fromLink, link, picture, shorten, shortNow, hex} from "./starlight-mine.js";
+import {THEMES, SHAPES, USUAL, greetingFor, occasionOf, newYear, clean, saved, keep, fromLink, link, picture, shorten, shortNow, hex} from "./starlight-mine.js";
 
 const $ = id => document.getElementById(id);
 // A playable tree file (Save playable tree, starlight-keep.js) carries the tree, its maker's photos and their words,
@@ -11,12 +11,13 @@ const $ = id => document.getElementById(id);
 const KEPT = window.TreeKept || null;
 const file = path => window.TreeFiles?.[path] || path;
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
-               hold:false, scattered:false, spin:18, density:8000, count:6, fireworks:25, turn:0, tilt:0,
+               hold:false, scattered:false, spin:8, density:8000, count:6, fireworks:25, turn:0, tilt:0,
                shape:"spiral", flakes:1, snowfall:1,   // the snow: the card maker's Medium flakes, falling Light
-               // From WrapPlay's tree (the owner, 2026-12-21): the ornaments (0 to 100; baubles 50 is the usual 68), the
+               // From WrapPlay's tree (the owner, 2026-12-21): the ornaments (0 to 100; baubles 50 is the usual 68; none to
+               // start since "by default, these decorations are off"), what it celebrates (0 by the date), the
                // background (Galaxy to start: "make galaxy as the default one"), the photos circling and their frames,
                // shooting stars, the countdown, and the light colors (the background's own to start).
-               baubles:14, canes:0, stockings:0, ginger:0, snowflakes:0, backdrop:1, ring:0, frame:0, meteors:0, countdown:1,
+               baubles:0, stockings:0, ginger:0, occasion:0, backdrop:1, ring:0, frame:0, meteors:0, countdown:1,
                lightMain:"#7fcf95", lightAccent:"#ffc966", form:null, level:false};
 // Gifts 1 to 6 hold the pictures made for the Gesture Tree (off the site since 2026-12-20) in its box colors
 // (captions as in workshop/starlight.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold this tree's own.
@@ -89,13 +90,21 @@ function say(text) {
   $("notice").textContent = text;
   messageTimer = setTimeout(() => $("notice").textContent = "", 5000);
 }
-// The countdown on the left (Snow & sky, Countdown): to Christmas from 1 December, then to the New Year from Christmas
-// Day; it hides on 1 January and the rest of the year. Days, hours, minutes and seconds, each second.
-let countTimer;
+// The countdown on the left (Extras, Countdown): to Christmas from 1 December, then to the New Year from Christmas Day,
+// or all December on a tree that celebrates the New Year; it hides on 1 January and the rest of the year. Days, hours,
+// minutes and seconds, each second. In the year's last ten seconds a New Year tree left open counts them down in stars
+// (the owner, 2026-12-21), whether or not the countdown shows.
+let countTimer, rung = 0;
 function tick() {
   clearTimeout(countTimer);
-  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
-  const to = m !== 11 ? null : now < new Date(y, 11, 25) ? [new Date(y, 11, 25), "Christmas in"] : [new Date(y + 1, 0, 1), "New Year in"];
+  countTimer = setTimeout(tick, 1000 - new Date().getMilliseconds() + 5);
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), eve = new Date(y + 1, 0, 1), ny = occasionOf(state.occasion, now) === "newyear";
+  if (dated !== occasionOf(state.occasion, now)) occasion(state.occasion);   // the date turned while the page was open
+  if (ny && eve - now <= 11500 && eve - now > 9000 && rung !== y && !document.hidden && !document.querySelector("#night dialog[open]")) {
+    rung = y;
+    celebration.play(Math.max(0, eve - now - 10000));
+  }
+  const to = m !== 11 ? null : now < new Date(y, 11, 25) && !ny ? [new Date(y, 11, 25), "Christmas in"] : [eve, "New Year in"];
   $("countdown").hidden = !to || !state.countdown;
   if (!to || !state.countdown) return;
   const left = Math.max(0, Math.floor((to[0] - now)/1000));
@@ -105,8 +114,21 @@ function tick() {
   $("cdDays").textContent = d; $("cdHours").textContent = two(h); $("cdMinutes").textContent = two(min); $("cdSeconds").textContent = two(sec);
   $("cdShort").textContent = d + "d " + two(h) + ":" + two(min) + ":" + two(sec);
   $("countdown").setAttribute("aria-label", to[1] + " " + d + " days, " + h + " hours and " + min + " minutes");
-  countTimer = setTimeout(tick, 1000 - now.getMilliseconds() + 5);
 }
+// What the tree celebrates (Extras): its greeting, its countdown and its Celebrate. By the date until you pick one.
+let dated = "";
+function occasion(value) {
+  state.occasion = value;
+  dated = occasionOf(value);
+  for (const button of $("occasions").children) button.setAttribute("aria-pressed", occasionOf(Number(button.dataset.occasion)) === dated);
+  setWords(state.words);
+}
+for (const button of $("occasions").children) button.onclick = () => {
+  const pick = Number(button.dataset.occasion);
+  occasion(occasionOf(pick) === occasionOf(0) ? 0 : pick);   // what the date says anyway stays by the date
+  tick();
+  persist();
+};
 // Polaroid frames (Ornaments, Frame) need each gift's picture, made once the photos are read.
 let framesReady = false;
 function label(button, text) {
@@ -368,15 +390,15 @@ function theme(value) {
 }
 // The light colors: the background brings its own (the owner, 2026-12-21: "no need to show ... 8 different colors";
 // then "simplfy some functions like light color", so the pickers went). A tree made with its own colors keeps them.
-const BACKGROUNDS = {0: {main: "", accent: ""}, 1: {main: "#7fcf95", accent: "#ffc966"}};   // Village, Galaxy
+const BACKGROUNDS = {0: {main: "", accent: "", shape: "classic"}, 1: {main: "#7fcf95", accent: "#ffc966", shape: "spiral"},
+                     4: {main: "#6f45e0", accent: "#a883ff", shape: "spiral"}};   // Village, Galaxy, Cherry blossom
 function backgroundColors() {
   const own = BACKGROUNDS[state.backdrop] || BACKGROUNDS[1];
   state.lightMain = own.main;
   state.lightAccent = own.accent;
 }
 // The decorations (Extras): each on or off, at an amount that looks right; a tree made before keeps its own amount.
-const TRIMS = {baubles: 14, canes: 50, stockings: 50, ginger: 50, snowflakes: 50};
-const START = {baubles: 14, canes: 0, stockings: 0, ginger: 0, snowflakes: 0};
+const TRIMS = {baubles: 14, stockings: 50, ginger: 50};
 function trim(key, amount) {
   state[key] = amount;
   $("trims").querySelector(`[data-trim="${key}"]`).setAttribute("aria-pressed", amount > 0);
@@ -391,7 +413,11 @@ function choose(group, value) {
   const key = CHOICES[group];
   state[key] = key === "shape" ? value : Number(value);
   for (const button of $(group).children) button.setAttribute("aria-pressed", button.dataset[key] === String(value));
-  if (key === "backdrop") $("night").dataset.backdrop = state.backdrop;
+  if (key === "backdrop") {
+    $("night").dataset.backdrop = state.backdrop;
+    $("snowLabel").textContent = state.backdrop === 4 ? "Petals" : "Snow";
+    frames();   // the Village hangs photos
+  }
   if (key === "frame") { $("gifts").classList.toggle("cards", state.frame === 1); frames(); }
   redraw();
   persist();
@@ -408,9 +434,12 @@ function flip(id, on) {
 for (const id in SWITCHES) $(id).onclick = () => flip(id, !state[SWITCHES[id]]);
 for (const group in CHOICES) for (const button of $(group).children) button.onclick = () => choose(group, button.dataset[CHOICES[group]]);
 // The background: Galaxy or the snowy Village, each with its own light colors (the owner, 2026-12-21: "only showing
-// two tree background ... make galaxy as the default one"). The shape and the decorations stay as you set them.
+// two tree background ... make galaxy as the default one"), and Cherry blossom ("can we add a third theme"). Each has its
+// own usual shape, a full fir in the Village and a spiral in the sky; a shape you picked yourself stays.
 for (const button of $("backdrops").children) button.onclick = () => {
+  const usualShape = state.shape === BACKGROUNDS[state.backdrop].shape;
   choose("backdrops", button.dataset.backdrop);
+  if (usualShape) choose("shapes", BACKGROUNDS[state.backdrop].shape);
   backgroundColors();
   redraw();
   persist();
@@ -425,7 +454,8 @@ $("reset").onclick = () => {
   state.flakes = 1;
   choose("snowfall", 1);
   for (const [group, usual] of [["backdrops", 1], ["ringChoice", 0], ["frameChoice", 0]]) choose(group, usual);
-  for (const key in START) trim(key, START[key]);
+  for (const key in TRIMS) trim(key, 0);
+  occasion(0);
   flip("meteors", 0);
   flip("countdownOn", 1);
   backgroundColors();
@@ -444,17 +474,21 @@ $("reset").onclick = () => {
 
 // Your tree: its greeting, its settings kept on this device, a link that opens it, a picture of it, and the star.
 const RANGES = ["count", "fireworks", "spin"];
-const usual = greetingFor(season());
+const usual = () => greetingFor(occasionOf(state.occasion));
 state.words = "";
 let restoring = true;
 function myTree() {
   const tree = {theme: state.theme, shape: state.shape, flakes: state.flakes, snowfall: state.snowfall, words: state.words,
-                backdrop: state.backdrop, ring: state.ring, frame: state.frame, meteors: state.meteors, countdown: state.countdown,
+                backdrop: state.backdrop, ring: state.ring, frame: state.frame, meteors: state.meteors, countdown: state.countdown, occasion: state.occasion,
                 lightMain: state.lightMain, lightAccent: state.lightAccent};
   for (const id of RANGES) tree[id] = $(id).valueAsNumber;
   for (const key in TRIMS) tree[key] = state[key];
   tree.tune = Number($("tune").value);
   return tree;
+}
+// A tree you send stays what it is today: a Christmas tree opened on the 27th still says Merry Christmas.
+function sending() {
+  return {...myTree(), occasion: {christmas: 1, newyear: 2}[occasionOf(state.occasion)] ?? 0};
 }
 // Any change to your own tree is kept on this device; a tree sent to you is never kept over yours.
 function persist() {
@@ -472,7 +506,7 @@ function fitTitle() {
 }
 function setWords(words, typing) {
   state.words = clean(words);
-  $("words").textContent = state.words || usual;
+  $("words").textContent = state.words || usual();
   fitTitle();
 }
 addEventListener("resize", fitTitle);
@@ -481,7 +515,7 @@ $("words").onkeydown = event => { if (event.key === "Enter" || event.key === " "
 $("words").onclick = () => {
   if (visiting) return;
   $("greetText").value = state.words;
-  $("greetText").placeholder = usual;
+  $("greetText").placeholder = usual();
   $("greeting-box").showModal();
 };
 $("greetForm").addEventListener("submit", () => {
@@ -497,7 +531,7 @@ function openTree(tree) {
   if ([0, 1, 2, 3, 4].includes(tree.flakes)) state.flakes = tree.flakes;
   // Snow is None, Light or Heavy since 2026-12-21: a tree made with Steady gets Light, and a Blizzard Heavy.
   if ([-1, 0, 1, 2, 3].includes(tree.snowfall)) choose("snowfall", {0: 1, 2: 3}[tree.snowfall] ?? tree.snowfall);
-  if ([0, 1, 2, 3].includes(tree.backdrop)) choose("backdrops", Math.min(1, tree.backdrop));   // 2 and 3: galaxies cut 2026-12-21
+  if ([0, 1, 2, 3, 4].includes(tree.backdrop)) choose("backdrops", [2, 3].includes(tree.backdrop) ? 1 : tree.backdrop);   // 2 and 3: galaxies cut 2026-12-21
   for (const [group, key] of [["ringChoice", "ring"], ["frameChoice", "frame"]]) if ([0, 1].includes(tree[key])) choose(group, tree[key]);
   for (const id in SWITCHES) if ([0, 1].includes(tree[SWITCHES[id]])) flip(id, tree[SWITCHES[id]]);
   if ("lightMain" in tree || "lightAccent" in tree) {
@@ -509,6 +543,7 @@ function openTree(tree) {
   if (Number.isInteger(tree.tune) && tree.tune >= -1 && tree.tune < SONGS.length) { $("tune").value = tree.tune; sound.choose(tree.tune); }
   if ($("revert").hidden) $("track").textContent = "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
   setWords(tree.words || "");
+  occasion([1, 2].includes(tree.occasion) ? tree.occasion : 0);
   restoring = false;
 }
 // A tree sent to you (the owner, 2026-12-20): its link (/for-you#…, or an older link with the tree in its #) or a
@@ -576,7 +611,7 @@ $("share").onclick = () => {
   if (shown.length === 1) return shown[0].click();
   if (!menu.hidden) return closeMenu(true);
   keepStatus.textContent = "";
-  if (!visiting) shorten(link(myTree()));  // the short link, made while the menu is open
+  if (!visiting) shorten(link(sending()));  // the short link, made while the menu is open
   menu.hidden = false;
   $("share").setAttribute("aria-expanded", "true");
   shown.find(b => !b.disabled)?.focus();
@@ -601,10 +636,10 @@ addEventListener("resize", () => touch || closeMenu(false));
 const hasPhotos = () => photos.slice(0, giftCount()).some(Boolean);
 // Short, as a sent Christmas card says it: the title, and the tree's own greeting (the owner, 2026-12-20).
 $("shareLink").onclick = async () => {
-  const long = link(myTree());
+  const tree = sending(), long = link(tree);
   // The sheet needs the press itself, so it takes the short link only if it's back; Copy waits a moment for it.
   let url = shortNow(long);
-  const data = {url, title: "A Christmas tree for you 🎄", text: $("words").textContent};
+  const data = {url, title: tree.occasion === 2 ? "A New Year tree for you 🎆" : "A Christmas tree for you 🎄", text: $("words").textContent};
   if (touch && navigator.share && (!navigator.canShare || navigator.canShare(data))) {
     closeMenu(true);
     try { await navigator.share(data); }
@@ -1017,7 +1052,7 @@ function picOf(i) {
   return photo || surprises[i][3] || null;
 }
 function frames() {
-  if (!framesReady || state.frame !== 1) return;
+  if (!framesReady || (state.frame !== 1 && state.backdrop !== 0)) return;
   state.frames = gifts.map((_, i) => {
     const src = picOf(i);
     if (src) { const img = new Image(); img.src = src; img.onload = () => redraw(); return img; }
@@ -1038,6 +1073,7 @@ frames();
 
 const celebration = show({night: $("night"), state, redraw, sound, scatter, calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
   words: () => $("words").textContent,
+  year: () => occasionOf(state.occasion) === "newyear" ? newYear() : 0,
   pictures: () => gifts.slice(0, giftCount()).map((_, i) => picOf(i)).filter(Boolean),
   ended: () => $("celebrate").focus({preventScroll: true})});
 $("celebrate").onclick = () => {

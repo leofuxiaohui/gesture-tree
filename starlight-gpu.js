@@ -7,6 +7,9 @@
 // depth, so a light behind a gift is hidden and one in front glows over it; then all of it is laid over the scene's
 // canvas at once (a layer per gift cost a third of the frame).
 
+// The Village's fir (starlight-fir.js) goes first, solid and with its depth, and the lights glow over it.
+import {FIR, SOLID, MATTE, ROPE, GLOW} from "./starlight-fir.js";
+
 const FALLOFF = `
   // The canvas sprite's soft edge (starlight-scene.js, sprite()): full at the middle, gone at the rim.
   float falloff(float d) {
@@ -49,6 +52,7 @@ const TREE = `
   uniform vec3 u_fly;        // the scattered drum: its width, height and middle
   uniform vec4 u_form;       // how far into the shape, the flight's ease, 1 if it flies from another shape, 1 if any
   uniform vec4 u_box;        // the box a shape is drawn into
+  uniform float u_fir;       // 1 on the Village's fir: a few of the lights twinkle in it, all of them when they fly
   uniform vec3 u_k;          // the size and the strength of each point, for how many there are, and the smallest
   uniform vec3 u_colors[5];
   varying vec3 v_color;
@@ -100,7 +104,10 @@ const TREE = `
       r += (max(1.3, min(a_more.w*u_size*.85, u_minwh*.0055)) - r)*u_form.x;
       alpha += (min(1., 1.15*flicker) - alpha)*u_form.x;
     }
-    r = max(u_k.z, r*u_k.x);
+    // Which lights the fir keeps: one in thirty, bigger and steady; the rest come out as the stars scatter.
+    float all = clamp(max(max(u_mix*1.6, u_form.x), 1. - come), 0., 1.), few = step(fract(a_more.z*7.7731), .033);
+    r = max(u_k.z, r*u_k.x)*(u_fir > .5 ? mix(1. + .5*few, 1., all) : 1.);
+    if (u_fir > .5) z += .05*few*(1. - all);
     float R = r*(a_ground.w > .5 ? 2.16 : boost > .1 ? 1.25 : 1.);
     gl_PointSize = min(u_maxsize, 2.*R*u_ratio);
     gl_Position = at(px, py, z);
@@ -109,10 +116,15 @@ const TREE = `
     int tint = int(a_more.y + .5);
     v_color = u_colors[0];
     for (int i = 1; i < 5; i++) if (i == tint) v_color = u_colors[i];
-    v_alpha = clamp(alpha*u_k.y, 0., 1.);
-    v_boost = boost > .1 ? clamp(boost*.5, 0., 1.)*u_k.y : 0.;
+    v_alpha = clamp(alpha*mix(u_k.y, max(u_k.y, .7), u_form.x), 0., 1.);   // brighter in a number or a greeting, to read
+    if (u_fir > .5) {
+      float hue = fract(a_more.z*3.317);
+      v_color = mix(hue < .62 ? vec3(1., .80, .45) : hue < .8 ? vec3(1., .32, .30) : hue < .92 ? vec3(.62, .82, 1.) : vec3(1.), v_color, all);
+      v_alpha = mix(few*clamp(near*flicker*1.15, 0., 1.), v_alpha, all);
+    }
+    v_boost = u_fir > .5 && all < .5 && few < .5 ? 0. : boost > .1 ? clamp(boost*.5, 0., 1.)*u_k.y : 0.;
     v_halo = 0.;
-    v_spark = a_ground.w > .5 ? clamp(alpha*pow(flicker, 4.), 0., 1.) : 0.;
+    v_spark = a_ground.w > .5 ? clamp(alpha*pow(flicker, 4.), 0., 1.)*(u_fir > .5 ? max(all, few) : 1.) : 0.;
   }`;
 
 const GROUND = `
@@ -182,11 +194,13 @@ const PAINT = `
 const MASK = `
   attribute vec2 a_corner;
   uniform vec4 u_rect, u_uv;   // the gift's place on the page in CSS pixels, and its tile in the boxes' picture
+  uniform vec3 u_spin;         // how far it's turned, and round where
   uniform vec2 u_screen;
   uniform float u_z;
   varying vec2 v_uv;
   void main() {
-    vec2 p = u_rect.xy + a_corner*u_rect.zw;
+    vec2 p = u_rect.xy + a_corner*u_rect.zw - u_spin.yz;
+    p = u_spin.yz + vec2(p.x*cos(u_spin.x) - p.y*sin(u_spin.x), p.x*sin(u_spin.x) + p.y*cos(u_spin.x));
     v_uv = mix(u_uv.xy, u_uv.zw, a_corner);
     gl_Position = vec4(p.x/u_screen.x*2. - 1., 1. - p.y/u_screen.y*2., clamp(-u_z*.4, -.999, .999), 1.);
   }`;
@@ -205,9 +219,10 @@ const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 // Make the drawing, or null where WebGL is missing or a shader won't build; the scene then draws on its canvas.
 // trees and grounds are how many points of each to send: a laptop's or a phone's.
-export function gpuLights({trees, grounds}) {
+// smooth: soft edges for the fir's needles; the lights are soft already, so the Galaxy goes without.
+export function gpuLights({trees, grounds}, smooth = false) {
   const canvas = document.createElement("canvas");
-  const gl = canvas.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: true, stencil: false});
+  const gl = canvas.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: smooth, depth: true, stencil: false});
   if (!gl) return null;
   const program = (vertex, fragment) => {
     const p = gl.createProgram();
@@ -230,16 +245,24 @@ export function gpuLights({trees, grounds}) {
   const high = "precision highp float;";
   const tree = program(high + TREE, PAINT), ground = program(high + GROUND, PAINT), mask = program(high + MASK, HOLE);
   if (!tree || !ground || !mask) return null;
+  // The fir's own programs, built only where it stands.
+  const more = gl.getExtension("ANGLE_instanced_arrays");
+  const needle = smooth && more && program(high + FIR(VIEW), MATTE), solid = needle && program(high + SOLID(VIEW), MATTE);
+  const wire = solid && program(high + ROPE(VIEW), GLOW);
+  const maker = gl.getExtension("WEBGL_debug_renderer_info");
+  let fir = null;
   let lost = false;
   canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); lost = true; });
   const maxsize = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
   const treeBuffer = gl.createBuffer(), formBuffer = gl.createBuffer(), groundBuffer = gl.createBuffer();
-  const cornerBuffer = gl.createBuffer(), atlas = gl.createTexture();
+  const cornerBuffer = gl.createBuffer(), atlas = gl.createTexture(), trims = gl.createTexture();
   gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-  gl.bindTexture(gl.TEXTURE_2D, atlas);
-  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-                        [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  for (const picture of [atlas, trims]) {
+    gl.bindTexture(gl.TEXTURE_2D, picture);
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+                          [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  }
   let treeCount = 0, groundCount = 0, colors = new Float32Array(15), dusts = new Float32Array(15), accent = [1, 1, 1];
   let width = 1, height = 1, ratio = 1;
   // Fewer points if this device can't keep up (the scene measures its frames); never fewer than the canvas drew.
@@ -275,15 +298,89 @@ export function gpuLights({trees, grounds}) {
     gl.uniform1f(w.u_maxsize, maxsize);
     gl.uniform3fv(w.u_accent, accent);
   }
+  function start(gifts, sheet) {   // a clear page, and each gift's shape in it at the gift's depth
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clearDepth(1);
+    gl.depthMask(true);   // or the clear leaves the gifts' last shapes in: each gift cut a dark trail as it turned
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    if (!gifts.length) return;
+    gl.disable(gl.BLEND);
+    gl.colorMask(false, false, false, false);
+    gl.useProgram(mask.p);
+    const w = mask.where;
+    gl.uniform2f(w.u_screen, width, height);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, atlas);
+    if (sheet) gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, sheet);
+    gl.uniform1i(w.u_atlas, 0);
+    bind(mask, cornerBuffer, [["a_corner", 2]]);
+    for (const g of gifts) {
+      gl.bindTexture(gl.TEXTURE_2D, g.trim ? trims : atlas);
+      gl.uniform4f(w.u_rect, g.x, g.y, g.w, g.h);
+      gl.uniform4fv(w.u_uv, g.uv || [0, 0, 1, 1]);
+      gl.uniform3fv(w.u_spin, g.spin || [0, 0, 0]);
+      gl.uniform1f(w.u_card, g.round ? 2 : g.trim || (g.uv && sheet) ? 0 : 1);
+      gl.uniform1f(w.u_z, g.z);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    unbind();
+    gl.colorMask(true, true, true, true);
+  }
+  function grown(prog, u) {
+    common(prog, u);
+    const w = prog.where;
+    gl.uniform3f(w.u_turn, u.angle, Math.sin(u.angle), Math.cos(u.angle));
+    gl.uniform4f(w.u_grown, u.mix, u.age, u.building ? 1 : 0, u.elapsed);
+    gl.uniform3f(w.u_lit, u.w, u.front, u.calm ? 1 : 0);
+  }
 
   return {
     canvas,
     get ok() { return !lost; },
-    count: () => ({trees: Math.min(shown.trees, treeCount), grounds: Math.min(shown.grounds, groundCount)}),
-    fewer() {   // a slow device: a third fewer, down to what the canvas drew
-      shown.trees = Math.max(8000, Math.round(shown.trees*.67));
-      shown.grounds = Math.max(3000, Math.round(shown.grounds*.67));
+    fir: Boolean(wire),
+    soft: /swiftshader|llvmpipe|softpipe|basic render/i.test(maker ? gl.getParameter(maker.UNMASKED_RENDERER_WEBGL) : ""),   // drawn without a graphics card
+    count: () => ({trees: Math.min(shown.trees, treeCount), grounds: Math.min(shown.grounds, groundCount), needles: fir ? fir.shown : 0}),
+    free() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+    // The fir, as starlight-fir.js grows it, and the picture of the ornaments (their shapes hide the needles behind them).
+    plant({needles, solids, rope, ornaments}) {
+      fir ||= {needles: gl.createBuffer(), solids: gl.createBuffer(), rope: gl.createBuffer(), corners: gl.createBuffer()};
+      const fill = (buffer, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); };
+      fill(fir.needles, needles); fill(fir.solids, solids); fill(fir.rope, rope);
+      fill(fir.corners, new Float32Array([-1, 0, 1, 0, 0, 1]));
+      Object.assign(fir, {count: needles.length/10, shown: needles.length/10, corner: solids.length/12, bulbs: rope.length/6});
+      gl.bindTexture(gl.TEXTURE_2D, trims);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, ornaments);
     },
+    // The fir and its presents, solid: the scene lays them over its canvas, then the lights (draw, with kept) over both.
+    // The masks are holes in it, where a photo or a bauble on the canvas is nearer.
+    stand(u, masks) {
+      if (lost || !fir) return false;
+      start(masks, null);
+      if (u.mix >= 1) return true;
+      gl.disable(gl.BLEND);
+      grown(solid, u);
+      bind(solid, fir.solids, [["a_middle", 3], ["a_out", 3], ["a_normal", 3], ["a_color", 3]]);
+      gl.drawArrays(gl.TRIANGLES, 0, fir.corner);
+      unbind();
+      grown(needle, u);
+      bind(needle, fir.needles, [["a_foot", 3], ["a_way", 3], ["a_look", 4]]);
+      const each = ["a_foot", "a_way", "a_look"].map(needle.attr);
+      for (const at of each) more.vertexAttribDivisorANGLE(at, 1);
+      bind(needle, fir.corners, [["a_corner", 2]]);
+      more.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 3, fir.shown);
+      for (const at of each) more.vertexAttribDivisorANGLE(at, 0);
+      unbind();
+      return true;
+    },
+    fewer(times = 1) {   // a slow device: a third fewer, down to what the canvas drew; a very slow one, more at once
+      shown.trees = Math.max(8000, Math.round(shown.trees*.67**times));
+      shown.grounds = Math.max(3000, Math.round(shown.grounds*.67**times));
+      if (fir) fir.shown = Math.max(Math.min(24000, fir.count), Math.round(fir.shown*.7**times));
+    },
+    least: () => Boolean(fir) && fir.shown <= 24000,
     size(w, h, r) {
       width = w; height = h; ratio = r;
       canvas.width = Math.ceil(w*r);
@@ -329,37 +426,10 @@ export function gpuLights({trees, grounds}) {
     },
     // Draw the frame: the gifts' mask, the galaxy on the ground (when fade > 0) and the tree. gifts are
     // {x, y, w, h, z} in CSS pixels, with uv, their tile in the boxes' picture (sheet), none for a polaroid, or round.
-    draw(u, fade, gifts, sheet) {
+    // kept: the fir stands there already (stand), so its depth and the gifts' stay.
+    draw(u, fade, gifts, sheet, kept) {
       if (lost) return false;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clearDepth(1);
-      gl.depthMask(true);   // or the clear leaves the gifts' last shapes in: each gift cut a dark trail as it turned
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.LESS);
-      if (gifts.length) {
-        gl.disable(gl.BLEND);
-        gl.colorMask(false, false, false, false);
-        gl.depthMask(true);
-        gl.useProgram(mask.p);
-        const w = mask.where;
-        gl.uniform2f(w.u_screen, width, height);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, atlas);
-        if (sheet) gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, sheet);
-        gl.uniform1i(w.u_atlas, 0);
-        bind(mask, cornerBuffer, [["a_corner", 2]]);
-        for (const g of gifts) {
-          gl.uniform4f(w.u_rect, g.x, g.y, g.w, g.h);
-          gl.uniform4fv(w.u_uv, g.uv || [0, 0, 1, 1]);
-          gl.uniform1f(w.u_card, g.round ? 2 : g.uv && sheet ? 0 : 1);
-          gl.uniform1f(w.u_z, g.z);
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        }
-        unbind();
-        gl.colorMask(true, true, true, true);
-      }
+      if (kept) gl.clear(gl.COLOR_BUFFER_BIT); else start(gifts, sheet);
       gl.depthMask(false);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);   // light adds to light, as the canvas's "lighter"
@@ -390,6 +460,7 @@ export function gpuLights({trees, grounds}) {
         gl.uniform3f(w.u_fly, u.sw, u.sh, u.scy);
         gl.uniform4f(w.u_form, u.formMix, u.ease, u.hasFrom ? 1 : 0, u.hasTo ? 1 : 0);
         gl.uniform4f(w.u_box, ...u.box);
+        gl.uniform1f(w.u_fir, kept ? 1 : 0);
         // Many smaller, fainter points in place of the canvas's 8,000: about as bright in all, but fine as dust.
         const k = Math.min(1, Math.max(.5, Math.sqrt(8000/n)*1.3));
         gl.uniform3f(w.u_k, k, Math.min(1, 4800/(n*k*k)), .75);
@@ -397,6 +468,12 @@ export function gpuLights({trees, grounds}) {
         bind(tree, treeBuffer, [["a_pos", 3], ["a_more", 4], ["a_scat", 3], ["a_ground", 4]]);
         bind(tree, formBuffer, [["a_form", 4]]);
         gl.drawArrays(gl.POINTS, 0, n);
+        unbind();
+      }
+      if (kept && u.mix < 1) {
+        grown(wire, u);
+        bind(wire, fir.rope, [["a_place", 4], ["a_bulb", 2]]);
+        gl.drawArrays(gl.POINTS, 0, fir.bulbs);
         unbind();
       }
       gl.disable(gl.DEPTH_TEST);

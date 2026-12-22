@@ -5,12 +5,19 @@ export const SHAPES = ["classic", "tiered", "spiral", "slim", "round", "topiary"
 const KEY = "starlight.settings";
 const MAX = 40;   // a greeting's length, so it fits on one line on a phone
 
-// Christmas from 1 December to 6 January, winter the rest of the year (as on the Gesture Tree, off the site since 2026-12-20); ?season= overrides.
+// Christmas from 1 to 25 December, New Year from the 26th to 6 January (the owner, 2026-12-21: "can we add new year
+// celebration and countdown as well?"), winter the rest of the year; ?season= overrides.
 export function season(now = new Date(), asked = new URLSearchParams(location.search).get("season")) {
-  if (asked === "winter" || asked === "christmas") return asked;
-  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6) ? "christmas" : "winter";
+  if (["winter", "christmas", "newyear"].includes(asked)) return asked;
+  const m = now.getMonth(), d = now.getDate();
+  if (m === 11) return d > 25 ? "newyear" : "christmas";
+  return m === 0 && d <= 6 ? "newyear" : "winter";
 }
-export const greetingFor = s => s === "winter" ? "Let it snow" : "Merry Christmas";
+export const greetingFor = s => ({winter: "Let it snow", newyear: "Happy New Year"})[s] || "Merry Christmas";
+// What a tree celebrates (Tree settings, Extras): 1 Christmas, 2 New Year, or 0, by the date.
+export const occasionOf = (occasion, now) => occasion === 1 ? "christmas" : occasion === 2 ? "newyear" : season(now);
+// The year being welcomed: this one until 6 January, then the next.
+export const newYear = (now = new Date()) => now.getFullYear() + (now.getMonth() === 0 && now.getDate() <= 6 ? 0 : 1);
 
 // A greeting is plain words on one line: no control characters, spaces squeezed, at most 40 characters.
 export function clean(words) {
@@ -21,18 +28,20 @@ export function clean(words) {
 // Version 2 starts fireworks at Few (on a tap); a tree kept before it had Off only because Off was the start then.
 // Version 3 starts on the Galaxy (2026-12-21): a tree kept before it had the Village, the classic shape, Steady
 // snow, 50 baubles and a color theme because those were the start then, so they go and the new start shows.
+// Version 4 (2026-12-21) starts with a slower turn and no decorations: a tree kept before it had 18 and 14 as the start.
 const LOOK = ["theme", "backdrop", "lightMain", "lightAccent", "shape", "flakes", "snowfall", "baubles"];
 export function saved() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (!s || typeof s !== "object") return {};
-    if (s.v !== 2 && s.v !== 3) delete s.fireworks;
-    if (s.v !== 3) for (const key of LOOK) delete s[key];
+    if (![2, 3, 4].includes(s.v)) delete s.fireworks;
+    if (s.v !== 3 && s.v !== 4) for (const key of LOOK) delete s[key];
+    if (s.v !== 4) for (const [key, start] of [["spin", 18], ["baubles", 14]]) if (s[key] === start) delete s[key];
     return s;
   } catch { return {}; }
 }
 export function keep(tree) {
-  try { localStorage.setItem(KEY, JSON.stringify({...tree, v: 3})); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({...tree, v: 4})); return true; } catch { return false; }
 }
 export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
@@ -48,11 +57,12 @@ const MORE = [["n", "flakes", 1, v => [0, 1, 2, 3, 4].includes(v)], ["w", "snowf
               ["l", "density", 8000, v => v >= 2000 && v <= 12000 && v % 500 === 0],
               ["r", "spin", 18, v => Number.isInteger(v) && v >= 0 && v <= 100],
               // from WrapPlay's tree (the owner, 2026-12-21): the ornaments, the scene's style, the photos, the effects
-              ...[["b", "baubles", 50], ["k", "canes", 0], ["o", "stockings", 0], ["j", "ginger", 0], ["x", "snowflakes", 0]]
+              // (k and x were candy canes and snowflakes, cut 2026-12-21: a link that has them opens without)
+              ...[["b", "baubles", 50], ["o", "stockings", 0], ["j", "ginger", 0]]
                 .map(([k, key, usual]) => [k, key, usual, v => Number.isInteger(v) && v >= 0 && v <= 100]),
-              ["d", "backdrop", 0, v => [0, 1, 2, 3].includes(v)], ["h", "ring", 0, v => [0, 1].includes(v)],
+              ["d", "backdrop", 0, v => [0, 1, 2, 3, 4].includes(v)], ["h", "ring", 0, v => [0, 1].includes(v)],
               ["p", "frame", 0, v => [0, 1].includes(v)], ["e", "meteors", 0, v => [0, 1].includes(v)],
-              ["y", "countdown", 1, v => [0, 1].includes(v)]];
+              ["y", "countdown", 1, v => [0, 1].includes(v)], ["z", "occasion", 0, v => [0, 1, 2].includes(v)]];
 // Your own light colors, as six hex digits ("" is the colors' own).
 const COLORS = [["a", "lightMain"], ["u", "lightAccent"]];
 // What a link leaves out, it has as these (the start before 2026-12-21: a link never names the usual), so a sent tree
@@ -82,7 +92,8 @@ export function link(tree) {
   for (const [k, key, usual] of MORE) if (Number.isFinite(tree[key]) && tree[key] !== usual) q.set(k, String(tree[key]));
   for (const [k, key] of COLORS) if (hex(tree[key])) q.set(k, tree[key].slice(1));
   // A tree sent to someone opens at /for-you, so its preview in a chat says it's for them (workshop/starlight.py).
-  return location.origin + location.pathname.replace(/\/for-you\/?$/, "") + "/for-you#" + q;
+  // A New Year tree says so there too.
+  return location.origin + location.pathname.replace(/\/for-you\/?$/, "") + "/for-you" + (tree.occasion === 2 ? "?new-year" : "") + "#" + q;
 }
 
 // Shared, the tree goes as a short link, /s/ and 8 letters on the site (workshop/links.py; the owner, 2026-12-20:

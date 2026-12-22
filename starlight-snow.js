@@ -115,3 +115,136 @@ export function snowfall() {
     ctx.restore();
   };
 }
+
+// Heavy's big flakes (the owner, 2026-12-21, of a galaxy tree's: "for heavy snow, can we add bigger snowflake like pic
+// 3?"): a few large silver crystals, each with its own fine branches, sinking slowly and turning, some behind the tree
+// and some in front of it.
+function crystal(kind) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.translate(128, 128);
+  g.lineCap = g.lineJoin = "round";
+  // [how far out, how long, how it leans] of each pair of side branches, longest in the middle, as a real one grows
+  const pairs = [[[.24, .17], [.42, .27], [.6, .2], [.76, .12]], [[.3, .13], [.46, .3], [.68, .24], [.84, .1]],
+                 [[.2, .2], [.36, .16], [.54, .28], [.72, .18], [.86, .09]]][kind];
+  const arm = () => {
+    g.beginPath();
+    g.moveTo(0, 0); g.lineTo(0, -114);
+    for (const [at, long] of pairs) for (const side of [-1, 1]) {
+      const y = -118*at, dx = side*118*long*.8, dy = -118*long*.62;
+      g.moveTo(0, y); g.lineTo(dx, y + dy);
+      if (long > .15) { g.moveTo(dx*.55, y + dy*.55); g.lineTo(dx*.6, y + dy*.55 - 118*long*.36); }   // a twig on the branch
+    }
+    g.stroke();
+  };
+  for (const [width, color, blur] of [[7, "#7f93b455", 9], [4.6, "#a9b8d2cc", 0], [1.7, "#f4f8ff", 0]]) {
+    g.lineWidth = width; g.strokeStyle = color; g.shadowColor = "#cfe0ff"; g.shadowBlur = blur;
+    for (let i = 0; i < 6; i++) { g.rotate(Math.PI/3); arm(); }
+    g.beginPath();   // the plate in the middle
+    for (let i = 0; i < 6; i++) g.lineTo(Math.sin(i*Math.PI/3)*20, -Math.cos(i*Math.PI/3)*20);
+    g.closePath(); g.stroke();
+  }
+  return c;
+}
+const spread = (i, n) => Math.abs(Math.sin((i + 1)*127.1 + n*311.7)*43758.5453) % 1;
+export function bigFlakes() {
+  let art;
+  // front: the ones before the tree (every other one), or the ones behind it
+  return function draw(ctx, width, height, t, front) {
+    art ||= [0, 1, 2].map(crystal);
+    const count = Math.round(Math.min(14, Math.max(8, width*height/80000))), unit = Math.min(1, Math.max(.62, width/1100));
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    const base = ctx.getTransform();
+    for (let i = front ? 1 : 0; i < count; i += 2) {
+      const near = spread(i, 1), size = (46 + 66*near**1.4)*unit, fall = 44 - 18*near;
+      const k = (t/fall + (i*.618034 + .13) % 1) % 1;
+      const x = ((i*.381966 + .08 + .06*spread(i, 2)) % 1)*width + Math.sin(t*.22 + i*2)*26*unit;
+      ctx.globalAlpha = (.42 + .34*near)*Math.min(1, k*9, (1 - k)*9);
+      ctx.translate(x, k*(height + size) - size/2);
+      ctx.rotate(i + t*(i % 4 < 2 ? .09 : -.07));
+      ctx.scale(1, .8 + .2*Math.cos(t*.3 + i));   // it tips a little as it sinks
+      ctx.drawImage(art[i % 3], -size/2, -size/2, size, size);
+      ctx.setTransform(base);
+    }
+    ctx.restore();
+  };
+}
+
+// Cherry blossom's petals, in place of snow (the owner, 2026-12-21, of WrapPlay's violet tree: "can we add a third theme
+// for cherry bloom like pic 5"): notched lilac petals that tumble as they drift, and now and then a whole blossom.
+const PETALS = Array.from({length: 150}, (_, i) => ({x: (i*.5701 + .031) % 1, y: (i*.618034) % 1, near: spread(i, 3), fall: 15 + 15*spread(i, 4),
+  sway: spread(i, 5)*6.28, turn: (spread(i, 6) - .5)*1.3, flip: .5 + 1.3*spread(i, 7), whole: i % 8 === 3, front: i % 5 === 0}));
+function petalPath(g, s) {   // one petal, its foot at 0,0 and its notched tip at -s
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(-s*.52, -s*.22, -s*.5, -s*.82, -s*.15, -s);
+  g.lineTo(0, -s*.86);
+  g.lineTo(s*.15, -s);
+  g.bezierCurveTo(s*.5, -s*.82, s*.52, -s*.22, 0, 0);
+  g.closePath();
+}
+function petalArt() {
+  const make = (size, paint) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    g.translate(size/2, size/2);
+    paint(g);
+    return c;
+  };
+  const fill = (g, s) => {
+    const shade = g.createLinearGradient(0, 0, 0, -s);
+    shade.addColorStop(0, "#9a6fe0"); shade.addColorStop(.3, "#c6a6f6"); shade.addColorStop(1, "#f6ecff");
+    return shade;
+  };
+  return {
+    petal: make(96, g => {
+      g.translate(0, 42);
+      petalPath(g, 84); g.fillStyle = fill(g, 84); g.fill();
+      g.strokeStyle = "#ffffff55"; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(0, -8); g.quadraticCurveTo(4, -40, 0, -66); g.stroke();
+    }),
+    blossom: make(160, g => {
+      for (let i = 0; i < 5; i++) {
+        petalPath(g, 74); g.fillStyle = fill(g, 74); g.fill();
+        g.strokeStyle = "#7d58c855"; g.lineWidth = 1.5; g.stroke();
+        g.rotate(Math.PI*2/5);
+      }
+      g.lineCap = "round";
+      for (let i = 0; i < 10; i++) {   // the stamens, with a grain of gold on each
+        g.rotate(Math.PI*2/10);
+        const long = i % 2 ? 20 : 27;
+        g.strokeStyle = "#fff3ffcc"; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(0, -4); g.lineTo(0, -long); g.stroke();
+        g.fillStyle = "#ffe3a0"; g.beginPath(); g.arc(0, -long, 2.8, 0, 7); g.fill();
+      }
+    }),
+  };
+}
+export function petals() {
+  let art;
+  return function draw(ctx, width, height, t, amount, front) {
+    if (amount < 0) return;
+    art ||= petalArt();
+    const count = Math.min(PETALS.length, Math.round((amount === 3 ? 78 : 34)*Math.min(2, Math.max(.7, width*height/600000))));
+    const unit = Math.min(1.1, Math.max(.75, width/1100));
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    const base = ctx.getTransform();
+    for (let i = 0; i < count; i++) {
+      const p = PETALS[i];
+      if (p.front !== front) continue;
+      const k = (t/p.fall + p.y) % 1, size = (p.whole ? 22 + 34*p.near : 11 + 15*p.near)*unit;
+      const across = (p.x + k*.22 + 1) % 1.1 - .05;   // the breeze carries them all a little to the right
+      ctx.globalAlpha = (.5 + .45*p.near)*Math.min(1, k*12, (1 - k)*12);
+      ctx.translate(across*width + Math.sin(t*.8 + p.sway)*18*unit, k*(height + size*2) - size);
+      ctx.rotate(p.sway + t*p.turn);
+      ctx.scale(1, p.whole ? .72 + .28*Math.cos(t*p.flip*.6 + p.sway) : .25 + .75*Math.abs(Math.cos(t*p.flip + p.sway)));   // it turns over as it falls
+      ctx.drawImage(p.whole ? art.blossom : art.petal, -size/2, -size/2, size, size);
+      ctx.setTransform(base);
+    }
+    ctx.restore();
+  };
+}
